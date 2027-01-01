@@ -1,0 +1,5 @@
+// A name for who has not chosen one yet. Nothing is taken from the device.
+const EN = 'Lemon Comet Otter Maple Robin Saffron Harbour Pebble Juniper Falcon Cricket Coral Lantern Walnut Breeze Marble Heron Clover Ember Tundra Puffin Hazel Canyon Violet Badger Cedar Mango Willow Panda Nutmeg'.split(' '), IT = 'Limone Cometa Lontra Acero Pettirosso Zafferano Porto Sassolino Ginepro Falco Grillo Corallo Lanterna Noce Brezza Marmo Airone Trifoglio Brace Tundra Pulcinella Nocciola Canyon Viola Tasso Cedro Mango Salice Panda Cannella'.split(' ');
+export const newName = (it) => { const r = crypto.getRandomValues(new Uint16Array(2)), list = it ? IT : EN; return `${list[r[0] % list.length]} ${10 + (r[1] % 90)}`; };
+/** What kind of device this is, only to choose the icon. */
+export const kind = () => { const ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1; if (/iPad|Tablet/.test(ua) || (/Macintosh/.test(ua) && touch) || (/Android/.test(ua) && !/Mobile/.test(ua))) return 'tablet'; return /iPhone|Android|Mobile/.test(ua) ? 'phone' : 'laptop'; };

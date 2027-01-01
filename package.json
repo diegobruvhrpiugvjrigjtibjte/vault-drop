@@ -1,0 +1,17 @@
+{
+  "name": "vault-drop",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sends files between devices on the same Wi-Fi, directly from browser to browser, with a second end-to-end layer.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "scripts": {
+    "dev": "npx wrangler dev --var LOCAL:1",
+    "check": "node scripts/check.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "browser": "node tests/vault-drop-browser.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

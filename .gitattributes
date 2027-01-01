@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.wasm binary
+*.bcmap binary
+*.webp binary
+*.png binary
+*.pfb binary
+*.ttf binary
+*.icc binary
+public/** -text
+*.mp4 binary

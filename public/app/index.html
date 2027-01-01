@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-lang="en" data-en-doctitle="Send files nearby | Vault Drop" data-it-doctitle="Invia file ai dispositivi vicini | Vault Drop">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Send files nearby | Vault Drop</title>
+<meta name="description" content="Send files and folders to the devices on the same Wi-Fi. Direct, encrypted end to end, without an account.">
+<link rel="canonical" href="https://drop.vaultsemplice.com/app/">
+<meta property="og:title" content="Send files nearby | Vault Drop">
+<meta property="og:description" content="Send files and folders to the devices on the same Wi-Fi. Direct, encrypted end to end, without an account.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://drop.vaultsemplice.com/app/">
+<meta property="og:image" content="https://drop.vaultsemplice.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<script>!function(d){var p={};try{p=JSON.parse(localStorage.getItem('vs-site-prefs')||'{}')}catch(e){}var t=p.theme||'light';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t;var l=p.lang||'en';d.dataset.lang=l;d.lang=l}(document.documentElement)</script>
+<link rel="stylesheet" href="/vs-kit.css?v=1">
+<link rel="stylesheet" href="/drop.css?v=1">
+<link rel="stylesheet" href="/app/app.css?v=1">
+</head>
+<body>
+<header class="vs-top"><div class="vs-top__in">
+  <a class="vs-brand" href="/"><img class="vs-brand__mark" src="/logo.svg" alt="" width="36" height="36"><span>Vault Drop</span></a>
+  <nav class="vs-nav" aria-label="Vault Drop"><a href="/app/" aria-current="page"><span class="en">Open</span><span class="it">Apri</span></a><a href="/guide/"><span class="en">Guide</span><span class="it">Guida</span></a><a href="/privacy/"><span class="en">Privacy</span><span class="it">Privacy</span></a></nav>
+  <div class="vs-top__actions">
+    <label class="vs-pref"><select data-vs-theme></select></label>
+    <label class="vs-pref"><select data-vs-lang><option value="en">English</option><option value="it">Italiano</option></select></label>
+    <button class="vs-menu-btn" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+</div></header>
+<main class="drop">
+<section class="stage" aria-label="Vault Drop">
+  <canvas id="sea" aria-hidden="true"></canvas>
+  <div class="top"><div class="top__l"><p class="state" id="status" role="status"></p><p class="room" id="room" hidden><span><span class="en">Code</span><span class="it">Codice</span> <b></b></span><button type="button" id="room-x"><span class="en">Leave</span><span class="it">Esci</span></button></p></div>
+    <div class="top__r"><button type="button" class="btn btn--primary" id="b-connect"><i data-ic="qrcode"></i><span class="en">Connect</span><span class="it">Collega</span></button><button type="button" class="btn btn--i" id="b-me" data-al-en="Your name and settings" data-al-it="Il tuo nome e le impostazioni"><i data-ic="gear"></i></button></div></div>
+  <p class="hint" id="hint"></p>
+  <div class="empty" id="empty"><h1><span class="en">Open Vault Drop on another device</span><span class="it">Apri Vault Drop su un altro dispositivo</span></h1><p><span class="en">Phone, tablet or computer, on the same Wi-Fi. Its bubble appears here by itself.</span><span class="it">Telefono, tablet o computer, sullo stesso Wi-Fi. La sua bolla appare qui da sola.</span></p><button type="button" class="btn btn--outline" id="e-connect"><i data-ic="qrcode"></i><span class="en">Use a QR code</span><span class="it">Usa un codice QR</span></button>
+    <p class="far" id="far" hidden><span class="en">There is a device, but the network does not let the two talk. Check that they are on the same Wi-Fi and not on the guest network, and turn off the VPN. If nothing helps, <a href="https://airbridge.vaultsemplice.com/">Vault AirBridge</a> sends files without any network.</span><span class="it">C’è un dispositivo, ma la rete non lascia parlare i due. Controlla che siano sullo stesso Wi-Fi e non sulla rete ospiti, e spegni la VPN. Se non basta, <a href="https://airbridge.vaultsemplice.com/">Vault AirBridge</a> invia i file senza nessuna rete.</span></p><button type="button" id="e-room" hidden></button></div>
+  <div id="people"><button type="button" class="who" id="me"><span class="who__i"></span><span class="who__n"></span></button></div>
+  <div class="bottom">
+    <div class="tray" id="tray" hidden><div class="tray__h"><div id="tray-t"></div><button type="button" class="x" id="tray-add" data-al-en="Add files" data-al-it="Aggiungi file"><i data-ic="plus"></i></button><button type="button" class="x" id="tray-x" data-al-en="Empty" data-al-it="Svuota"><i data-ic="xmark"></i></button></div>
+      <div class="modes" id="modes" role="group" data-al-en="Protection" data-al-it="Protezione"><button type="button" data-mode="direct"><span class="en">Direct</span><span class="it">Diretto</span></button><button type="button" data-mode="password"><span class="en">Password</span><span class="it">Password</span></button><button type="button" data-mode="pq"><span class="en">Post-quantum</span><span class="it">Post-quantum</span></button></div>
+      <p class="why" id="tray-why"></p>
+      <div class="f" id="tray-pw" hidden><label class="sr" for="pw"><span class="en">Password of the .vault</span><span class="it">Password del .vault</span></label><span class="secret"><input class="field" id="pw" type="password" autocomplete="new-password" maxlength="200" data-ph-en="At least 10 characters" data-ph-it="Almeno 10 caratteri"><button type="button" data-eye data-al-en="Show the password" data-al-it="Mostra la password"><i data-ic="eye"></i></button></span></div>
+      <div class="chk" id="tray-clean" hidden><span id="clean-l"><span class="en">Remove place and date from photos</span><span class="it">Togli luogo e data dalle foto</span></span><button type="button" class="sw" role="switch" id="clean" aria-checked="false" aria-labelledby="clean-l"></button></div>
+      <button type="button" class="btn" id="all" hidden><i data-ic="users"></i><span class="en">Send to everyone</span><span class="it">Invia a tutti</span></button></div>
+    <div class="dock"><button type="button" id="b-files"><i data-ic="file"></i><span class="en">Files</span><span class="it">File</span></button><button type="button" id="b-folder"><i data-ic="folder-open"></i><span class="en">Folder</span><span class="it">Cartella</span></button><button type="button" id="b-text"><i data-ic="message"></i><span class="en">Text</span><span class="it">Testo</span></button><button type="button" class="jump" id="jump" hidden><i data-ic="download"></i><b></b></button></div>
+  </div>
+  <div class="old" id="old" hidden><p><span class="en">This browser cannot open direct connections. Use an up-to-date Chrome, Edge, Firefox or Safari.</span><span class="it">Questo browser non sa aprire collegamenti diretti. Usa Chrome, Edge, Firefox o Safari aggiornato.</span></p></div>
+</section>
+<aside class="panel" id="panel" hidden><div class="panel__h"><h2><span class="en">Transfers</span><span class="it">Trasferimenti</span></h2><button type="button" class="linkish" id="wipe"><span class="en">Clear finished</span><span class="it">Togli i finiti</span></button></div><ul class="cards" id="list"></ul></aside>
+<input type="file" id="in-files" multiple hidden><input type="file" id="in-folder" webkitdirectory multiple hidden>
+<div class="toasts" id="toasts" role="status"></div><p class="sr" id="say" aria-live="polite"></p>
+</main>
+
+<script src="/icons.js?v=1"></script>
+<script src="/vs-kit.js?v=1"></script>
+<script type="module" src="/app/app.js?v=1"></script>
+</body>
+</html>

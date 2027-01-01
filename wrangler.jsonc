@@ -1,0 +1,13 @@
+{
+  // The site plus a small server that lets two browsers find each other. The files never pass through it.
+  // Before publishing your own copy set a random secret: npx wrangler secret put PEPPER
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "vault-drop",
+  "main": "server/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public", "html_handling": "auto-trailing-slash", "binding": "ASSETS", "run_worker_first": ["/ws/*"] },
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "4101", "simple": { "limit": 40, "period": 60 } }],
+  "observability": { "enabled": false }
+}
