@@ -1,0 +1,60 @@
+diff --git a/src/udp.c b/src/udp.c
+index 2e27407..ccc829e 100644
+--- a/src/udp.c
++++ b/src/udp.c
+@@ -213,6 +213,41 @@ int udp_sendto(socket_t sock, const char *data, size_t size, const addr_record_t
+ 	return udp_sendto_family(sock, AF_UNSPEC, data, size, dst);
+ }
+ 
++#ifdef __APPLE__
++#include <errno.h>
++#include <unistd.h>
++
++// Vault Drop: the firewall of macOS shuts for good the UDP socket of a program that has not been approved yet, when a packet
++// arrives from an address the socket has not written to: every later call gives EPIPE. A new socket takes its place, with the
++// same descriptor and the same port; writing first to the other side then opens the way for its packets.
++static int udp_reopen(socket_t sock) {
++	struct sockaddr_storage addr;
++	socklen_t len = sizeof(addr);
++	if (getsockname(sock, (struct sockaddr *)&addr, &len) < 0)
++		return -1;
++	int fresh = socket(addr.ss_family, SOCK_DGRAM, IPPROTO_UDP);
++	if (fresh < 0)
++		return -1;
++	const int off = 0, on = 1, size = 1 * 1024 * 1024;
++	ctl_t nbio = 1;
++	if (addr.ss_family == AF_INET6)
++		setsockopt(fresh, IPPROTO_IPV6, IPV6_V6ONLY, &off, sizeof(off));
++#ifdef IP_DONTFRAG
++	setsockopt(fresh, IPPROTO_IP, IP_DONTFRAG, &on, sizeof(on));
++#endif
++#ifdef IPV6_DONTFRAG
++	if (addr.ss_family == AF_INET6)
++		setsockopt(fresh, IPPROTO_IPV6, IPV6_DONTFRAG, &on, sizeof(on));
++#endif
++	setsockopt(fresh, SOL_SOCKET, SO_RCVBUF, &size, sizeof(size));
++	setsockopt(fresh, SOL_SOCKET, SO_SNDBUF, &size, sizeof(size));
++	ioctlsocket(fresh, FIONBIO, &nbio);
++	int ret = dup2(fresh, sock); // this closes the old one
++	close(fresh);
++	return ret < 0 ? -1 : bind(sock, (struct sockaddr *)&addr, len);
++}
++#endif
++
+ int udp_sendto_family(socket_t sock, int sock_family, const char *data, size_t size,
+                       const addr_record_t *dst) {
+ #ifndef __linux__
+@@ -223,7 +258,12 @@ int udp_sendto_family(socket_t sock, int sock_family, const char *data, size_t s
+ 	if (sock_family == AF_INET6)
+ 		addr_map_inet6_v4mapped(&tmp.addr, &tmp.len);
+ 
+-	return sendto(sock, data, (socklen_t)size, 0, (const struct sockaddr *)&tmp.addr, tmp.len);
++	int ret = sendto(sock, data, (socklen_t)size, 0, (const struct sockaddr *)&tmp.addr, tmp.len);
++#ifdef __APPLE__
++	if (ret < 0 && errno == EPIPE && udp_reopen(sock) == 0)
++		ret = sendto(sock, data, (socklen_t)size, 0, (const struct sockaddr *)&tmp.addr, tmp.len);
++#endif
++	return ret;
+ #else
+ 	(void)sock_family;
+ 	return sendto(sock, data, size, 0, (const struct sockaddr *)&dst->addr, dst->len);

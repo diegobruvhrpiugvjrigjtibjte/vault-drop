@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Vault Drop
+GenericName=File transfer
+GenericName[it]=Invio di file
+Comment=Send files, folders and text to the devices on the same Wi-Fi
+Comment[it]=Invia file, cartelle e testi ai dispositivi sullo stesso Wi-Fi
+Exec=vault-drop %F
+Icon=com.vaultsemplice.drop
+Terminal=false
+Categories=Network;FileTransfer;GTK;
+Keywords=files;send;share;wifi;invia;condividi;
+StartupNotify=true
+StartupWMClass=com.vaultsemplice.drop

@@ -1,0 +1,24 @@
+VAULT DROP FOR MAC (macOS 11 or later, Apple silicon and Intel)
+
+1. Drag Vault Drop onto Applications.
+2. Open it. The first time macOS says that it cannot check the app, because it has no paid Apple certificate.
+   Press Done, then open System Settings > Privacy & Security, scroll down and press "Open Anyway".
+   On macOS 14 or earlier: hold Control, click the app, choose Open, then Open again.
+3. "Vault Drop would like to find devices on your local network": press Allow. Without it, it cannot see the other devices.
+   If you said no: System Settings > Privacy & Security > Local Network > turn on Vault Drop.
+4. If the firewall asks whether to accept incoming connections: press Allow.
+If macOS says that the app is damaged, download it again from https://drop.vaultsemplice.com and compare the SHA-256
+(shasum -a 256 <file>) with SHA256SUMS.txt of the release. Open it only if the two are the same.
+
+
+VAULT DROP PER MAC (macOS 11 o successivo, Apple silicon e Intel)
+
+1. Trascina Vault Drop su Applicazioni.
+2. Aprilo. La prima volta macOS dice che non può controllare l'app, perché non ha un certificato Apple a pagamento.
+   Premi Fine, poi apri Impostazioni di Sistema > Privacy e sicurezza, scorri in basso e premi "Apri comunque".
+   Su macOS 14 o precedente: tieni premuto Control, fai clic sull'app, scegli Apri e poi ancora Apri.
+3. "Vault Drop desidera trovare i dispositivi sulla rete locale": premi Consenti. Senza, non vede gli altri dispositivi.
+   Se hai detto no: Impostazioni di Sistema > Privacy e sicurezza > Rete locale > attiva Vault Drop.
+4. Se il firewall chiede se accettare le connessioni in entrata: premi Consenti.
+Se macOS dice che l'app è danneggiata, scaricala di nuovo da https://drop.vaultsemplice.com e confronta la SHA-256
+(shasum -a 256 <file>) con SHA256SUMS.txt della versione pubblicata. Aprila solo se sono uguali.

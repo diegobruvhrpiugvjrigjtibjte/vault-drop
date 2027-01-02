@@ -5,3 +5,9 @@ dist/
 preview.png
 
 public/google*.html
+work/
+.gradle/
+build/
+.cxx/
+local.properties
+.DS_Store
