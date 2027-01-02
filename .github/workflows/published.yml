@@ -1,0 +1,30 @@
+# Installs what people download: the command of the site and the packages of the latest release, on clean systems.
+name: Published files
+on:
+  workflow_dispatch:
+  push: { branches: [main], paths: [.github/workflows/published.yml] }
+permissions: { contents: read }
+jobs:
+  command:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-22.04, ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    env: { VAULT_DROP_NO_OPEN: "1" }
+    steps:
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && (sudo apt-get install -qy libgtk-3-0 xvfb || sudo apt-get install -qy libgtk-3-0t64 xvfb)
+      - run: curl -fsSL https://drop.vaultsemplice.com/install.sh | sh
+      - name: It starts and stays open
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then codesign --verify --strict "/Applications/Vault Drop.app"; set -- "/Applications/Vault Drop.app/Contents/MacOS/Vault Drop"; else ~/.local/bin/vault-drop --version; set -- xvfb-run -a ~/.local/bin/vault-drop; fi
+          "$@" & P=$!; sleep 15; kill -0 $P && kill $P
+  fedora-and-debian:
+    strategy: { fail-fast: false, matrix: { image: ["debian:12", "fedora:latest"] } }
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    timeout-minutes: 12
+    steps:
+      - run: |
+          if command -v dnf; then dnf install -qy gtk3 xorg-x11-server-Xvfb tar gzip xorg-x11-xauth findutils util-linux curl; else apt-get update -q; apt-get install -qy curl xvfb xauth ca-certificates libgtk-3-0; fi
+          useradd -m someone
+          su someone -c 'cd; curl -fsSL https://drop.vaultsemplice.com/install.sh | sh && ~/.local/bin/vault-drop --version && (xvfb-run -a ~/.local/bin/vault-drop & P=$!; sleep 15; kill -0 $P && kill $P)'
