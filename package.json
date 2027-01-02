@@ -1,6 +1,6 @@
 {
   "name": "vault-drop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Sends files between devices on the same Wi-Fi, directly from browser to browser, with a second end-to-end layer.",

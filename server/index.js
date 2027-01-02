@@ -6,7 +6,9 @@ import { DurableObject } from 'cloudflare:workers';
 const HOST = 'drop.vaultsemplice.com';
 const MAX_SOCKETS = 32; // devices in the same room
 const MAX_MESSAGE = 24 * 1024;
+const SILENT = 150000; // the pages ask for an answer every 15 seconds (once a minute when they are hidden): who is silent for longer has gone
 const MAX_RATE = 240; // messages in ten seconds from the same device
+export const PAIR = /^pair-[0-9a-f]{32}$/; // the place where two verified devices meet
 export const CODE = /^[2-9A-HJ-NP-Z]{6}$/; // without 0, 1, I, O
 
 const hex = (buffer) => Array.from(new Uint8Array(buffer), (x) => x.toString(16).padStart(2, '0')).join('');
@@ -32,10 +34,21 @@ export class Room extends DurableObject {
   }
 
   async fetch() {
+    this.sweep();
     if (this.ctx.getWebSockets().length >= MAX_SOCKETS) return new Response('Full', { status: 503 });
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({ at: Date.now() });
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /** A phone that goes to sleep or leaves the house does not always say so: its line is closed here. */
+  sweep() {
+    const now = Date.now();
+    for (const s of this.ctx.getWebSockets()) {
+      const a = s.deserializeAttachment() || {}, seen = Math.max(a.at || 0, this.ctx.getWebSocketAutoResponseTimestamp(s)?.getTime() || 0);
+      if (seen && now - seen > SILENT) { this.gone(s); try { s.close(1001, 'silent'); } catch { /* already closed */ } }
+    }
   }
 
   /** Devices that have introduced themselves, except one. */
@@ -60,8 +73,9 @@ export class Room extends DurableObject {
       // the public number of a device is the hash of a secret: nobody else can come in with the same number
       if (typeof m.key !== 'string' || !/^[0-9a-f]{32}$/.test(m.key)) return ws.close(1008, 'format');
       const id = (await sha256(`vault-drop|${m.key}`)).slice(0, 24);
+      this.sweep();
       const others = this.others(ws);
-      ws.serializeAttachment({ id });
+      ws.serializeAttachment({ id, at: Date.now() });
       for (const [other, s] of others) if (other === id) { s.serializeAttachment({}); s.close(4000, 'replaced'); }
       const rest = others.filter(([other]) => other !== id);
       this.tell(ws, { t: 'peers', id, list: rest.map(([other]) => other) });
@@ -107,6 +121,7 @@ export default {
     let room;
     if (where === 'near') room = `near|${network(ip)}`;
     else if (CODE.test(where)) room = `code|${where}`;
+    else if (PAIR.test(where)) room = where;
     else return new Response('Not found', { status: 404 });
     // the address is used only to choose the room, in a form that cannot be read back
     return env.ROOM.getByName(await sha256(`${env.PEPPER || ''}|${room}`)).fetch(request);

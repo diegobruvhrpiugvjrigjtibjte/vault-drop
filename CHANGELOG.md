@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1 — 2027-01-02
+
+- Devices find each other again in about 2 seconds after a phone has slept. Before, the page did not notice that its line was dead and could take minutes.
+- A failed attempt starts over after 5 seconds instead of 15-20, and never gives up while the other device is there.
+- Wi-Fi networks that lose some messages: the local names are asked for again.
+- Verified devices find each other even with different public addresses (IPv4 and IPv6, VPN, Private Relay).
+- Security: only addresses of the local network are accepted from the other side; a limit on repeated calls; silent devices leave the room.
+
 ## 1.0.0 — 2027-01-02
 
 First version.

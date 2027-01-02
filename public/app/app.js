@@ -12,7 +12,7 @@ const url64 = (b) => b64(b).replaceAll('+', '-').replaceAll('/', '_').replace(/=
 if (!prefs.get('name')) prefs.set('name', newName(it())); if (!Number.isInteger(prefs.get('color'))) prefs.set('color', random(1)[0] % 8);
 const me = () => ({ name: prefs.get('name'), color: prefs.get('color', 0), kind: kind(), vaultOnly: prefs.get('vaultOnly', false), key: prefs.get('key', '') });
 let trusted = prefs.get('trusted', []).flatMap((x) => { try { return [{ name: x.name, at: x.at, secret: unb64(x.secret, 64) }]; } catch { return []; } });
-const saveTrusted = () => prefs.set('trusted', trusted.map((x) => ({ ...x, secret: b64(x.secret) })));
+const saveTrusted = () => { prefs.set('trusted', trusted.map((x) => ({ ...x, secret: b64(x.secret) }))); net.meet(); };
 
 /* ---------- what is happening ---------- */
 const tray = { items: [], mode: prefs.get('mode', 'direct'), clean: prefs.get('clean', false), password: '', note: '' }, notes = [], waiting = []; let refusedByNet = false;
@@ -57,13 +57,13 @@ function gone(p) {
   for (const s of [...queue, sheetOpen]) if (s?.key === p.id) s.drop();
   sea.remove(p.id); spots.get(p.id)?.remove(); spots.delete(p.id); status();
 }
-let unreachable = false;
+let unreachable = false, lateNow = false; setTimeout(() => { lateNow = true; $('#status').k = ''; status(); }, 8000);
 function status() {
-  const n = open().length, all = [...net.peers.values()], far = all.filter((p) => !p.profile && p.state === 'lost').length, trying = all.some((p) => !p.profile && p.state === 'calling'), room = net.room; unreachable = far > 0;
+  const n = open().length, all = [...net.peers.values()], far = all.filter((p) => !p.profile && p.state === 'lost' && [...p.doors].some((d) => !d.pair)).length, trying = all.some((p) => !p.profile && p.state === 'calling'), room = net.room; unreachable = far > 0;
   const el = $('#status'), k = `${net.online}|${n}|${far}|${trying}|${room?.code}|${refusedByNet}|${spots.size}`; if (el.k === k) return; el.k = k;
   el.innerHTML = refusedByNet ? `<i class="led led--bad"></i>${B('Open in another tab', 'Aperto in un’altra scheda')}` : !net.online && !n ? `<i class="led led--wait"></i>${B('Connecting…', 'Mi collego…')}` : `<i class="led"></i>${n ? count(n, 'device connected', 'devices connected', 'dispositivo collegato', 'dispositivi collegati') : trying ? B('Device found, connecting…', 'Trovato un dispositivo, mi collego…') : B('Looking for devices nearby', 'Cerco dispositivi vicini')}`;
   const r = $('#room'); r.hidden = !room; if (room) $('b', r).textContent = code6(room.code);
-  $('#empty').hidden = n > 0 || spots.size > 0; $('#far').hidden = !far || n > 0; $('#all').hidden = n < 2 || !tray.items.length; hint();
+  $('#empty').hidden = n > 0 || spots.size > 0; $('#late').hidden = !lateNow || !$('#far').hidden || (far > 0 && !n); $('#far').hidden = !far || n > 0; $('#all').hidden = n < 2 || !tray.items.length; hint();
 }
 function hint() { const h = $('#hint'), n = open().length; h.innerHTML = !n ? '' : tray.items.length ? B('Tap the bubble of who should receive', 'Tocca la bolla di chi deve ricevere') : matchMedia('(hover: hover)').matches ? B('Drag files onto a bubble, or click it', 'Trascina i file su una bolla, o cliccala') : B('Tap a bubble to send something', 'Tocca una bolla per inviare qualcosa'); }
 
