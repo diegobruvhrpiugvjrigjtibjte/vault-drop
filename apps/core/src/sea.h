@@ -1,5 +1,5 @@
 // The sea of bubbles: one for every device. It is worked out here and written as a list of drawing orders,
-// so that macOS, Linux and Android show exactly the same picture. Each system only carries out the orders.
+// so that Windows, macOS, Linux and Android show exactly the same picture. Each system only carries out the orders.
 #pragma once
 #include <array>
 #include "base.h"

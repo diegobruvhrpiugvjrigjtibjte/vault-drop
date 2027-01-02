@@ -34,12 +34,12 @@ static std::wstring wide(const string& path) {
     int n = MultiByteToWideChar(CP_UTF8, 0, p.data(), int(p.size()), nullptr, 0);
     std::wstring w(size_t(n), L'\0');
     MultiByteToWideChar(CP_UTF8, 0, p.data(), int(p.size()), &w[0], n);
-    if (w.size() < 240 || w.compare(0, 4, L"\\\\?\\") == 0) return w;
-    if (w.size() > 2 && w[1] != L':' && w[0] != L'\\') {  // the long form is only for complete paths
+    if (w.size() > 2 && w[1] != L':' && w[0] != L'\\') {  // the limits are for the complete path
         wchar_t here[MAX_PATH];
         DWORD k = GetCurrentDirectoryW(MAX_PATH, here);
         if (k && k < MAX_PATH) w = std::wstring(here, k) + L"\\" + w;
     }
+    if (w.size() < 240 || w.compare(0, 4, L"\\\\?\\") == 0) return w;
     return w.compare(0, 2, L"\\\\") == 0 ? L"\\\\?\\UNC\\" + w.substr(2) : L"\\\\?\\" + w;  // longer than 260 characters
 }
 static string narrow(const wchar_t* w) {

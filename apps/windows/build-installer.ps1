@@ -15,6 +15,7 @@ if ($LASTEXITCODE -ne 0) { throw 'app build failed' }
 $files = @(Get-ChildItem $app -Recurse -File); if ($files.Count -ne 1 -or $files[0].Name -ne 'VaultDrop.exe') { throw "one program expected: $($files.Name -join ', ')" }
 Rename-Item $files[0].FullName 'Vault Drop.exe'
 Copy-Item "$root\LICENSE" "$app\LICENSE.txt"; Copy-Item "$root\apps\LICENSES.txt" "$app\OTHER-LICENSES.txt"
+Copy-Item (Join-Path (Split-Path (Get-Command dotnet).Source) 'ThirdPartyNotices.txt') "$app\NET-NOTICES.txt"
 $zip = "$Out\app-$Arch.zip"; if (Test-Path $zip) { Remove-Item -Force $zip }
 [System.IO.Compression.ZipFile]::CreateFromDirectory($app, $zip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
 $file = "$Out\Vault-Drop-$version-windows-$Arch-setup.exe"; $fs = [System.IO.File]::Create($file)

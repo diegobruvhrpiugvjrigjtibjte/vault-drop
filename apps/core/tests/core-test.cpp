@@ -19,7 +19,7 @@ template <class F> static string why(F f) { try { f(); return ""; } catch (const
 static Bytes fromHex(const string& s) { Bytes b; for (size_t i = 0; i < s.size(); i += 2) b.push_back(uint8_t(strtol(s.substr(i, 2).c_str(), nullptr, 16))); return b; }
 static string hashOf(const string& path) { Sha256 h; Item i; i.from = path; auto r = i.open(); Bytes b(1 << 16); for (uint64_t at = 0; size_t n = r->read(at, b.data(), b.size()); at += n) h.update(b.data(), n); return h.hexDigest(); }
 
-int main(int argc, char** argv) {
+static int all(int argc, char** argv) {
     string dir = slashes(argv[1]), samples = slashes(argv[2]);
     removeAll(dir);
     makeFolder(dir);
@@ -187,4 +187,8 @@ int main(int argc, char** argv) {
 
     std::cout << good << " ok, " << bad << " wrong" << std::endl;
     return bad ? 1 : 0;
+}
+
+int main(int argc, char** argv) {
+    try { return all(argc, argv); } catch (const std::exception& e) { std::cout << "stopped: " << e.what() << std::endl; return 1; }
 }

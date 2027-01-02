@@ -30,9 +30,13 @@ jobs:
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         id: libs
         with: { path: work/libs, key: "libs-windows-${{ matrix.arch }}-${{ hashFiles('apps/windows/build-core.ps1') }}" }
-      - shell: pwsh
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: core
+        with: { path: "work/out/core-${{ matrix.arch }}/*.dll\nwork/out/core-${{ matrix.arch }}/*.exe", key: "core-windows-${{ matrix.arch }}-${{ hashFiles('apps/windows/build-core.ps1', 'apps/core/**') }}" }
+      - if: steps.core.outputs.cache-hit != 'true'
+        shell: pwsh
         run: ./apps/windows/build-core.ps1 -Arch ${{ matrix.arch }} -Version $env:VERSION -Libs work/libs -Out work/out
-      - if: always() && steps.libs.outputs.cache-hit != 'true' && hashFiles('work/libs/openssl-*/lib/libssl.lib') != ''
+      - if: always() && steps.core.outputs.cache-hit != 'true' && steps.libs.outputs.cache-hit != 'true' && hashFiles('work/libs/openssl-*/lib/libssl.lib') != ''
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with: { path: work/libs, key: "libs-windows-${{ matrix.arch }}-${{ hashFiles('apps/windows/build-core.ps1') }}" }
       - name: Test programs
