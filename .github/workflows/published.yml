@@ -28,3 +28,17 @@ jobs:
           if command -v dnf; then dnf install -qy gtk3 xorg-x11-server-Xvfb tar gzip xorg-x11-xauth findutils util-linux curl; else apt-get update -q; apt-get install -qy curl xvfb xauth ca-certificates libgtk-3-0; fi
           useradd -m someone
           su someone -c 'cd; curl -fsSL https://drop.vaultsemplice.com/install.sh | sh && ~/.local/bin/vault-drop --version && (xvfb-run -a ~/.local/bin/vault-drop & P=$!; sleep 15; kill -0 $P && kill $P)'
+  windows:
+    strategy: { fail-fast: false, matrix: { include: [{ os: windows-2025, arch: x64 }, { os: windows-11-arm, arch: arm64 }] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - run: |
+          $ErrorActionPreference = 'Stop'; $at = 'https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/latest/download'
+          curl.exe -fsSLO "$at/SHA256SUMS.txt"; $line = Select-String -Path SHA256SUMS.txt -Pattern 'windows-${{ matrix.arch }}-setup.exe'; $sha, $name = $line.Line -split '\s+\*?'
+          curl.exe -fsSLO "$at/$name"; if ((Get-FileHash $name -Algorithm SHA256).Hash -ne $sha) { throw 'not the original file' }
+          if ((Start-Process ".\$name" /S -Wait -PassThru).ExitCode) { throw 'not installed' }
+          $app = "$env:LOCALAPPDATA\Programs\Vault Drop"; & "$app\Vault Drop.exe" --version | Out-Host
+          $p = Start-Process "$app\Vault Drop.exe" -PassThru; Start-Sleep 15; $p.Refresh(); if ($p.HasExited -or $p.MainWindowTitle -ne 'Vault Drop') { throw 'it does not stay open' }
+          if ((Start-Process "$app\Uninstall Vault Drop.exe" '/uninstall', '/S' -Wait -PassThru).ExitCode -or -not $p.HasExited) { throw 'not removed' }

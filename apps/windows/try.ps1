@@ -35,6 +35,10 @@ Is $up 'the local server answers'
 if ($up) {
     $env:APP = $exe; $env:PEER = "$Out\core-$Arch\drop-peer.exe"; $env:OUT = $pictures; $env:BASE = 'http://127.0.0.1:8911'; $env:T = '170'; $env:NOISE = '1'
     node apps/tests/ui-test.mjs; Is ($LASTEXITCODE -eq 0) 'the test of the window'
+    # the same core against the page in a real browser
+    $env:CHROME = "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" | Where-Object { Test-Path $_ } | Select-Object -First 1
+    npm install --silent --no-audit --no-fund --prefix work/pp puppeteer-core@24 | Out-Null; $env:U = (Resolve-Path work/pp).Path; $env:T = '110'
+    node apps/core/tests/web-test.mjs; Is ($LASTEXITCODE -eq 0) "the app and the page send files to each other, in $(Split-Path $env:CHROME -Leaf)"
 }
 taskkill /T /F /PID $server.Id 2>&1 | Out-Null
 
