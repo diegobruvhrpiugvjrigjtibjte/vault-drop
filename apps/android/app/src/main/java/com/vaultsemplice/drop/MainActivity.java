@@ -141,6 +141,7 @@ public final class MainActivity extends Activity {
     private void bring(List<Uri> files, Uri folder, String to, String mode) {
         new Thread(() -> {
             JSONArray items = folder != null ? Found.folder(this, folder) : Found.files(this, files);
+            if (items.length() == 0) { Core.main.post(() -> toast(L("The file cannot be read", "Il file non si legge"), true)); return; }
             Core.main.post(() -> Core.send("add", "items", items, "to", to, "mode", mode));
         }, "files").start();
     }

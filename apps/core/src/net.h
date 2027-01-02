@@ -163,6 +163,7 @@ public:
     void wake();
     void meetings();
     bool online() const;
+    bool hidden() const { return lines().empty(); }  // no line to the server is wanted: only a code can connect
     bool trusts(const Bytes& key) const;
 
     Loop& loop;

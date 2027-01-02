@@ -98,6 +98,7 @@ private:
     void refresh(SheetPtr s) { s->version++; changedSoon(); }
     void person(PeerPtr p);
     void writeText(PeerPtr p, const string& text = "");
+    string later;  // a text shared by another app before a device was there
     void askFile(PeerPtr p);
     void asked(PeerPtr p, const Json& m);
     void verify(PeerPtr p);

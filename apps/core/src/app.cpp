@@ -67,6 +67,7 @@ App::App(const Setup& s, std::function<void(const string&)> event) : setup(s), e
                 transfers->back(p);
                 if (live) toast(L(p->profile.name + " is back: the transfer goes on", p->profile.name + " è tornato: il trasferimento continua"));
             } else sound("in");
+            if (!same && !later.empty() && sheets.empty()) { string text; text.swap(later); writeText(nullptr, text); }
             show(p);
         };
         net->on.lost = [this](PeerPtr p) { transfers->lost(p); };
@@ -207,7 +208,7 @@ Json App::state() {
         trying = trying || e.second->state == Peer::Calling;
     }
     Json s = {{"ev", "state"}, {"lang", language}, {"theme", pref<string>("theme", "auto")}};
-    s["status"] = !net->online() && !n ? Json{{"led", "wait"}, {"text", L("Connecting…", "Mi collego…")}}
+    s["status"] = !net->online() && !n ? Json{{"led", "wait"}, {"text", net->hidden() ? L("Hidden: connect with a code", "Nascosto: collegati con un codice") : L("Connecting…", "Mi collego…")}}
                                        : Json{{"led", "ok"}, {"text", n ? count(n, "device connected", "devices connected", "dispositivo collegato", "dispositivi collegati")
                                                                      : trying ? L("Device found, connecting…", "Trovato un dispositivo, mi collego…") : L("Looking for devices nearby", "Cerco dispositivi vicini")}};
     s["room"] = spaced(net->roomCode);
@@ -703,6 +704,7 @@ void App::sendText(const std::vector<PeerPtr>& to, const string& text) {
 
 void App::writeText(PeerPtr p, const string& text) {
     auto list = opened();
+    if (!p && list.empty() && !trim(text).empty()) { later = text; toast(L("The text is ready: it opens when a device connects", "Il testo è pronto: si apre quando si collega un dispositivo")); return; }
     if (!p && list.empty()) { toast(L("No device connected yet", "Nessun dispositivo collegato per ora"), true); return; }
     SheetPtr s = sheet("text", p ? L("Text for ", "Testo per ") + p->profile.name : L("Send text", "Invia un testo"), p ? p->id : "");
     s->parts.push_back(field("text", L("Text, link or code", "Testo, link o codice"), text, "", 200000, true));
