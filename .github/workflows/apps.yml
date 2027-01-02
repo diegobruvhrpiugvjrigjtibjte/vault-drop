@@ -32,7 +32,7 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with: { path: work/libs, key: "libs-${{ matrix.os }}-${{ hashFiles('apps/core/deps.sh', 'apps/core/third_party/*.patch') }}" }
       - run: bash apps/linux/build.sh "$VERSION" work/libs work/out
-      - run: desktop-file-validate apps/linux/com.vaultsemplice.drop.desktop && work/out/build/core/core-test
+      - run: desktop-file-validate apps/linux/com.vaultsemplice.drop.desktop && git clone -q --depth 1 https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice work/samples && work/out/build/core/core-test work/t work/samples/tests/vectors
       - name: Install the package and press every button
         run: |
           sudo apt-get install -qy ./work/out/*.deb
@@ -71,7 +71,8 @@ jobs:
         run: |
           cmake -S apps/core -B work/tests -DDEPS="$PWD/work/libs" -DOPENSSL_TARGET=darwin64-${{ matrix.arch }}-cc > /dev/null
           cmake --build work/tests --parallel > work/tests.log 2>&1 || { tail -30 work/tests.log; exit 1; }
-          work/tests/core-test
+          git clone -q --depth 1 https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice work/samples
+          work/tests/core-test work/t work/samples/tests/vectors
       - name: Open the disk image and press every button
         run: |
           hdiutil attach -quiet -nobrowse -mountpoint work/disk work/out/*.dmg && cp -R "work/disk/Vault Drop.app" work/ && hdiutil detach -quiet work/disk

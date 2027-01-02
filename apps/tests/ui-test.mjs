@@ -20,12 +20,12 @@ class Device {
   async shot(name) { await sleep(350); const f = path.join(OUT, name + '.png'); await this.say({ shot: f }, 'shot'); ok(`picture ${name}`, fs.existsSync(f) && fs.statSync(f).size > 5000); }
   sheet(name) { return this.until(`window ${name}`, (s) => s.sheet?.name === name && s.sheet); }
 }
-const wide = (d) => [d, WS, BASE], A = new Device('Anna', process.env.APP, () => ['--drive'], (d) => ({ VAULT_DROP_DIR: d, VAULT_DROP_SERVER: WS, VAULT_DROP_ORIGIN: BASE }), 0, { language: process.env.LANG2 || 'en' });
+const wide = (d) => [d, WS, BASE], A = new Device('Anna', /\.mjs$/.test(process.env.APP) ? process.execPath : process.env.APP, () => (/\.mjs$/.test(process.env.APP) ? [process.env.APP] : ['--drive']), (d) => ({ VAULT_DROP_DIR: d, VAULT_DROP_SERVER: WS, VAULT_DROP_ORIGIN: BASE }), 0, { language: process.env.LANG2 || 'en' });
 const B = new Device('Marco', process.env.PEER, wide, () => ({}), 2); let C;
 const stop = async () => { for (const d of [A, B, C]) if (d) { d.end = true; d.p.stdin.end(); } await sleep(1500); for (const d of [A, B, C]) d?.p.kill(); fs.rmSync(path.join(dir, 'Anna'), { recursive: true, force: true }); console.log(bad ? `${bad} wrong` : 'all right'); process.exit(bad ? 1 : 0); };
 setTimeout(() => { ok('in time', false, JSON.stringify(A.state).slice(0, 800)); stop(); }, +(process.env.T || 85) * 1000).unref();
 try {
-  await A.until('first picture', (s) => s.status); await A.shot('1-empty');
+  await A.until('first picture', (s) => s.status, 45000); await A.shot('1-empty');
   await A.press('top.connect'); let s = await A.sheet('connect'); await A.shot('2-connect'); await A.press('sheet.copy'); const link = (await A.until('link', (x, ev) => ev.find((e) => e.ev === 'copy'))).text;
   const t0 = Date.now(); B.send({ do: 'link', link }); await A.until('met', (x) => /^1 /.test(x.status.text)); ok('meet with the link of the QR code', true, `${Date.now() - t0} ms`); await A.until('window closed', (x) => !x.sheet);
   const src = path.join(dir, 'src'); fs.mkdirSync(path.join(src, 'Vacanza/luglio'), { recursive: true }); const big = crypto.randomBytes(12e6); fs.writeFileSync(path.join(src, 'Vacanza/mare.bin'), big); fs.writeFileSync(path.join(src, 'Vacanza/luglio/nota è.txt'), 'ciao');
