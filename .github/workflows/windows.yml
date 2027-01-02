@@ -14,7 +14,7 @@ env:
   VERSION: "1.1.0"
 
 jobs:
-  core:
+  app:
     strategy:
       fail-fast: false
       matrix:
@@ -41,5 +41,17 @@ jobs:
           git clone -q --depth 1 https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice work/samples
           & work/out/core-${{ matrix.arch }}/core-test.exe work/t work/samples/tests/vectors
           if ($LASTEXITCODE) { exit 1 }
+      - name: App and installer
+        shell: pwsh
+        run: ./apps/windows/build-installer.ps1 -Arch ${{ matrix.arch }} -Core work/out/core-${{ matrix.arch }} -Out work/out
+      - if: matrix.arch == 'arm64'  # the local server has no version for ARM64: it runs in the x64 emulation of Windows
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22, architecture: x64 }
+      - name: Install, try everything, remove
+        shell: pwsh
+        run: ./apps/windows/try.ps1 -Arch ${{ matrix.arch }} -Out work/out
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: "pictures-${{ matrix.arch }}", path: work/pictures, if-no-files-found: ignore }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with: { name: "core-${{ matrix.arch }}", path: "work/out/core-${{ matrix.arch }}/VaultDropCore.dll\nwork/out/core-${{ matrix.arch }}/drop-peer.exe", if-no-files-found: error }
+        with: { name: "windows-${{ matrix.arch }}", path: work/out/Vault-Drop-*-setup.exe, if-no-files-found: error, compression-level: 0 }

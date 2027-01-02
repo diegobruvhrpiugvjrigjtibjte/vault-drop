@@ -1,4 +1,4 @@
-// The real window of the app (macOS or Linux), pressed and read by this program, with a second device without a window.
+// The real window of the app (macOS, Linux or Windows), pressed and read by this program, with a second device without a window.
 //   APP=<program> PEER=<drop-peer> OUT=<folder for the pictures> BASE=<address of the server> node ui-test.mjs
 import { spawn } from 'node:child_process'; import readline from 'node:readline'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import crypto from 'node:crypto';
 const BASE = process.env.BASE || 'https://drop.vaultsemplice.com', WS = BASE.replace('http', 'ws'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'drop-ui-')), OUT = process.env.OUT || dir, sleep = (n) => new Promise((r) => setTimeout(r, n));

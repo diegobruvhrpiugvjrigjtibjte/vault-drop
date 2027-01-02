@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>VaultDrop</RootNamespace>
+    <AssemblyName>VaultDrop</AssemblyName>
+    <AssemblyTitle>Vault Drop</AssemblyTitle>
+    <Description>Vault Drop</Description>
+    <StartupObject>VaultDrop.Program</StartupObject>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- made by build-core.ps1: -p:CoreDll=... -->
+    <CoreDll Condition="'$(CoreDll)' == ''">..\out\core-x64\VaultDropCore.dll</CoreDll>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\icon.ico" />
+    <None Include="$(CoreDll)" Link="VaultDropCore.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
