@@ -8,11 +8,11 @@ main() {
   case "$(uname -s)" in
     Darwin)
       if [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 11 ]; then echo "macOS 11 or later is needed. / Serve macOS 11 o successivo."; exit 1; fi
-      FILE="Vault-Drop-1.1.0-macos-universal.dmg"; SHA="0000000000000000000000000000000000000000000000000000000000000000" ;;
+      FILE="Vault-Drop-1.1.0-macos-universal.dmg"; SHA="7e92056f5642b1c98949aaae5b3f4ed511ddad994fdda8d97c07c49a0ea44797" ;;
     Linux)
       case "$(uname -m)" in
-        x86_64|amd64) FILE="Vault-Drop-1.1.0-linux-x64.tar.gz"; SHA="0000000000000000000000000000000000000000000000000000000000000000" ;;
-        aarch64|arm64) FILE="Vault-Drop-1.1.0-linux-arm64.tar.gz"; SHA="0000000000000000000000000000000000000000000000000000000000000000" ;;
+        x86_64|amd64) FILE="Vault-Drop-1.1.0-linux-x64.tar.gz"; SHA="8ab2b9ff5cb6099ff0c891250cca5d9eeadfc58311d9d4843a8098537e692a29" ;;
+        aarch64|arm64) FILE="Vault-Drop-1.1.0-linux-arm64.tar.gz"; SHA="e4ef9c6e2b7e6d999613486a3eb1cfa12c97344c6a7144de920d16f8e11ba442" ;;
         *) echo "This processor is not supported: use https://drop.vaultsemplice.com/app/ / Processore non supportato: usa https://drop.vaultsemplice.com/app/"; exit 1 ;;
       esac ;;
     *) echo "Here use the browser. / Qui usa il browser: https://drop.vaultsemplice.com/app/"; exit 1 ;;

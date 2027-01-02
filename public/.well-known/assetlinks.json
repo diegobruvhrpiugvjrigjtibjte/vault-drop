@@ -1,0 +1,14 @@
+[
+ {
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
+  "target": {
+   "namespace": "android_app",
+   "package_name": "com.vaultsemplice.drop",
+   "sha256_cert_fingerprints": [
+    "52:21:14:58:ED:5A:03:02:ED:6F:BF:1B:76:21:0A:7E:00:30:06:6D:AE:63:BD:17:46:29:25:D8:78:C4:E7:10"
+   ]
+  }
+ }
+]
