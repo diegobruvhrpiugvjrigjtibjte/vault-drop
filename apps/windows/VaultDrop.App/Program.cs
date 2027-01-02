@@ -102,13 +102,14 @@ static class Program
     static T? Find<T>(MainWindow window, string id) where T : class => Kit.Named.TryGetValue(id, out var w) && w.TryGetTarget(out var e) && PresentationSource.FromVisual(e) != null ? e as T : null;
     static void One(MainWindow window, string line)
     {
+        if (window.Drawing) { Say("{\"ev\":\"inside\"}"); window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => One(window, line)); return; }
         if (JsonNode.Parse(line) is not JsonObject m) return;
         var all = window.Whole;
         if (m.ContainsKey("press"))
         {
             var b = Find<ButtonBase>(window, m.Str("press"));
             if (b is ToggleButton t) t.IsChecked = t.IsChecked != true; else if (b is { IsEnabled: true }) b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-            Say(new JsonObject { ["ev"] = "pressed", ["id"] = m.Str("press"), ["ok"] = b is { IsEnabled: true } }.ToJsonString());
+            Say(new JsonObject { ["ev"] = "pressed", ["id"] = m.Str("press"), ["ok"] = b is { IsEnabled: true }, ["why"] = b != null ? "off" : !Kit.Named.TryGetValue(m.Str("press"), out var w) ? "never made" : w.TryGetTarget(out _) ? "not in the window" : "gone" }.ToJsonString());
         }
         else if (m.ContainsKey("write"))
         {

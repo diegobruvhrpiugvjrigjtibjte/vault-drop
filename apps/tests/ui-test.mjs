@@ -10,12 +10,12 @@ class Device {
     fs.writeFileSync(path.join(this.dir, 'data/settings.json'), JSON.stringify({ name, color, near: false, sound: false, theme: 'light', ...more }));
     this.p = spawn(file, args(this.dir), { env: { ...process.env, ...env(this.dir) }, stdio: ['pipe', 'pipe', process.env.NOISE ? 'inherit' : 'ignore'] });
     this.p.on('exit', (c, s) => { if ((s || c) && !this.end) ok(`${name} closed by itself`, false, s || c); }); this.p.stdin.on('error', () => {});
-    readline.createInterface({ input: this.p.stdout }).on('line', (l) => { let e; try { e = JSON.parse(l); } catch { return; } if (e.ev === 'state') this.state = e; else this.events.push(e); });
+    readline.createInterface({ input: this.p.stdout }).on('line', (l) => { let e; try { e = JSON.parse(l); } catch { return; } if (e.ev === 'state') this.state = e; else this.events.push(e); if (e.ev === 'inside') console.log('    a command arrived while the window was being redrawn'); });
   }
   send(m) { this.p.stdin.write(JSON.stringify(m) + '\n'); }
   async until(what, f, ms = 15000) { for (const t = Date.now(); Date.now() - t < ms; await sleep(25)) { const v = f(this.state, this.events); if (v) return v; } throw new Error(`${what}: ${JSON.stringify({ ...this.state, words: 0 }).slice(0, 1200)}`); }
   async say(m, ev) { const n = this.events.length; this.send(m); return this.until(ev + ' ' + JSON.stringify(m), () => this.events.slice(n).find((e) => e.ev === ev)); }
-  async press(id) { const r = await this.say({ press: id }, 'pressed'); if (!r.ok) throw new Error(`there is no button ${id}`); await sleep(160); }
+  async press(id) { const r = await this.say({ press: id }, 'pressed'); if (!r.ok) throw new Error(`there is no button ${id} ${r.why || ''}`); await sleep(160); }
   async write(id, value) { const r = await this.say({ write: id, value }, 'written'); if (!r.ok) throw new Error(`there is no field ${id}`); await sleep(120); }
   async shot(name) { await sleep(350); const f = path.join(OUT, name + '.png'); await this.say({ shot: f }, 'shot'); ok(`picture ${name}`, fs.existsSync(f) && fs.statSync(f).size > 5000); }
   sheet(name) { return this.until(`window ${name}`, (s) => s.sheet?.name === name && s.sheet); }

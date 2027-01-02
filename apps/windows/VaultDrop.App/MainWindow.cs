@@ -118,7 +118,18 @@ sealed class MainWindow : Window
     bool Fresh(string key, JsonNode? v) { var s = v?.ToJsonString() ?? "null"; if (shapes.TryGetValue(key, out var old) && old == s) return false; shapes[key] = s; return true; }
     void Gone(ref FrameworkElement? w) { if (w != null) { ((Panel)w.Parent).Children.Remove(w); w = null; } }
 
+    // Windows can deliver a message while the window is still being redrawn (a field that takes the keyboard is enough):
+    // one picture at a time, in the order of the core.
+    readonly Queue<string> heard = new();
+    public bool Drawing { get; private set; }
     void Hear(string s)
+    {
+        heard.Enqueue(s);
+        if (Drawing) return;
+        Drawing = true;
+        try { while (heard.TryDequeue(out var next)) One(next); } finally { Drawing = false; }
+    }
+    void One(string s)
     {
         if (drive) Program.Say(s);
         if (JsonNode.Parse(s) is not JsonObject e) return;
@@ -128,7 +139,7 @@ sealed class MainWindow : Window
             case "toast": Toast(e.Str("text"), e.Yes("bad")); break;
             case "sound": if (!drive) try { var wav = Core.Sound(e.Str("kind")); if (wav.Length > 0) new SoundPlayer(new MemoryStream(wav)).Play(); } catch (Exception) { /* no loudspeakers */ } break;
             case "notify": WinSystem.Call(this); if (!drive) WinSystem.Notify(this, e.Str("title"), e.Str("body")); break;
-            case "pick": Pick(e.Str("what"), e.Str("to"), e.Str("mode")); break;
+            case "pick": Dispatcher.BeginInvoke(() => Pick(e.Str("what"), e.Str("to"), e.Str("mode"))); break;  // later: a dialog must not hold the next pictures
             case "open": if (!drive) WinSystem.Open(Native(e.Str("path"))); break;
             case "reveal": if (!drive) WinSystem.Reveal(Native(e.Str("path"))); break;
             case "url": if (!drive) WinSystem.Web(e.Str("url")); break;
