@@ -3,7 +3,7 @@
 [English](README.md) · [Italiano](README.it.md)
 
 Invia file e cartelle direttamente da un dispositivo all'altro sullo stesso Wi-Fi. I dispositivi appaiono come bolle: lascia cadere un
-file su una e ci arriva, cifrato, senza caricarlo e senza account. È gratuito e funziona nel browser o come app per macOS, Linux e Android; i due si parlano fra loro.
+file su una e ci arriva, cifrato, senza caricarlo e senza account. È gratuito e funziona nel browser o come app per Windows, macOS, Linux e Android; i due si parlano fra loro.
 
 **App:** https://drop.vaultsemplice.com/
 
@@ -11,19 +11,24 @@ file su una e ci arriva, cifrato, senza caricarlo e senza account. È gratuito e
 
 ![Un file trascinato verso una bolla](docs/drag.webp)
 
-| macOS | Linux | Android |
-|---|---|---|
-| ![L'app su macOS](docs/macos.webp) | ![L'app su Linux, tema scuro](docs/linux.webp) | ![L'app su Android](docs/android.webp) |
+| Windows | macOS |
+|---|---|
+| ![L'app su Windows](docs/windows.webp) | ![L'app su macOS](docs/macos.webp) |
+
+| Linux | Android |
+|---|---|
+| ![L'app su Linux, tema scuro](docs/linux.webp) | ![L'app su Android](docs/android.webp) |
 
 ## Download
 
 | Sistema | Serve | File |
 |---|---|---|
+| **Windows** | Windows 10 (1809 o successivo) o 11; non serve l'amministratore | [x64](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-windows-x64-setup.exe) · [ARM64](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-windows-arm64-setup.exe) |
 | **macOS** | macOS 11 o successivo, Apple silicon e Intel | [.dmg](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-macos-universal.dmg) |
 | **Linux x64** | Ubuntu 22.04, Debian 12, Fedora 36 o successivi | [.deb](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-linux-x64.deb) · [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-linux-x64.tar.gz) |
 | **Linux ARM64** | come sopra, Raspberry Pi e altri | [.deb](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-linux-arm64.deb) · [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-linux-arm64.tar.gz) |
 | **Android** | Android 11 o successivo | [.apk](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-android.apk) |
-| **Windows, iPhone, tutti gli altri** | un browser aggiornato | [drop.vaultsemplice.com/app](https://drop.vaultsemplice.com/app/) |
+| **iPhone, tutti gli altri** | un browser aggiornato | [drop.vaultsemplice.com/app](https://drop.vaultsemplice.com/app/) |
 
 Su macOS e Linux un solo comando scarica l'app, controlla la sua SHA-256 e la installa:
 
@@ -38,6 +43,9 @@ VirusTotal nella [pagina di download](https://drop.vaultsemplice.com/download/#c
 
 Le app non arrivano da uno store e non hanno un certificato a pagamento, quindi la prima volta il sistema dice che non le conosce.
 
+- **Windows**: se compare «PC protetto da Windows»: Ulteriori informazioni > **Esegui comunque**. Quando il firewall lo chiede, consenti le
+  **reti private**, altrimenti non appare nessun dispositivo. Il Controllo intelligente delle app di Windows 11 rifiuta ogni programma non
+  firmato: non spegnerlo, usa il browser.
 - **macOS**: premi Fine, poi Impostazioni di Sistema > Privacy e sicurezza > **Apri comunque** (macOS 14 o precedente: Control e clic
   sull'app, Apri). Consenti la rete locale, altrimenti non appare nessun dispositivo: Privacy e sicurezza > Rete locale > Vault Drop.
 - **Linux**: `sudo apt install ./Vault-Drop-1.1.0-linux-x64.deb`, oppure `./install.sh` nella cartella dell'archivio. Se manca
@@ -75,8 +83,8 @@ server di passaggio: se i due dispositivi non si raggiungono, il trasferimento n
   browser tiene i file finché non vengono salvati
 - Provato in Chrome su un computer, fra due browser separati sulla stessa macchina, dove 63 MB hanno richiesto circa 10–14 secondi su un
   vecchio Intel i5. **Non ancora provato fra dispositivi veri, su telefoni, in Firefox e in Safari**
-- Le app sono state provate sulle macchine di GitHub con macOS 15 e Ubuntu 22.04, su un Mac con processore Intel e su un emulatore con
-  Android 16. **Non ancora provate su telefoni veri né su altri desktop Linux**. Non c'è un'app per Windows e iPhone
+- Le app sono state provate sulle macchine di GitHub con Windows Server 2025 (x64), Windows 11 (ARM64), macOS 15 e Ubuntu 22.04, su un Mac con processore Intel e su un emulatore con
+  Android 16. **Non ancora provate su telefoni veri, su un computer Windows vero né su altri desktop Linux**. Non c'è un'app per iPhone
 
 ## Provarlo in locale
 

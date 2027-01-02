@@ -32,7 +32,7 @@ static class Kit
     /// <summary>style: size (tiny 12, small 12.5, normal 14, name 16, title 19, code 25, big 26, digits 46), then strong, muted, good, bad.</summary>
     public static TextBlock Text(string s, string style, int lines = 0, bool center = false)
     {
-        var t = new TextBlock { Text = s, FontSize = 14, TextWrapping = lines == 1 ? TextWrapping.NoWrap : TextWrapping.Wrap };
+        var t = new TextBlock { Text = s.Replace("Wi-Fi", "Wi\u2011Fi"), FontSize = 14, TextWrapping = lines == 1 ? TextWrapping.NoWrap : TextWrapping.Wrap };
         foreach (var w in style.Split(' '))
             switch (w)
             {
@@ -269,7 +269,10 @@ sealed class Entry : Border
     public bool Writing => text.IsKeyboardFocusWithin || hidden is { IsKeyboardFocusWithin: true };
     public void Take()
     {
-        if (hidden is { Visibility: Visibility.Visible }) hidden.Focus();
+        if (hidden is { Visibility: Visibility.Visible }) {
+            hidden.Focus();  // at the end of what is written: WPF has no public way for this field
+            try { typeof(PasswordBox).GetMethod("Select", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(hidden, [hidden.Password.Length, 0]); } catch (Exception) { /* at the beginning */ }
+        }
         else { text.Focus(); text.CaretIndex = text.Text.Length; }
     }
 }

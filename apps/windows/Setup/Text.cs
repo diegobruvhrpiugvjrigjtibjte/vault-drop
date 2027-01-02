@@ -29,7 +29,7 @@ namespace VaultTools.Setup
             ["w.folder"] = ("Install folder", "Cartella di installazione"), ["w.change"] = ("Change…", "Cambia…"),
             ["w.space"] = ("Space needed: {0}. No administrator rights needed: it is installed for your account only.", "Spazio necessario: {0}. Non servono permessi di amministratore: viene installato solo per il tuo account."),
             ["w.desktop"] = ("Create a shortcut on the desktop", "Crea un collegamento sul desktop"),
-            ["w.assoc"] = ("Add “Send with Vault Drop” to the right button menu of files and folders", "Aggiungi “Invia con Vault Drop” al menu del tasto destro di file e cartelle"),
+            ["w.assoc"] = ("Add “Send with Vault Drop” to the right button menu", "Aggiungi “Invia con Vault Drop” al menu del tasto destro"),
             ["w.license"] = ("By installing you accept the license (vaultsemplice.com/license): free for everyone, also for work. No account, no tracking. A small server only lets the devices find each other: files never pass through it.", "Installando accetti la licenza (vaultsemplice.com/license): gratis per tutti, anche per lavoro. Nessun account, nessun tracciamento. Un piccolo server fa solo trovare i dispositivi fra loro: i file non ci passano mai."),
             ["b.install"] = ("Install", "Installa"), ["b.update"] = ("Update", "Aggiorna"), ["b.cancel"] = ("Cancel", "Annulla"), ["b.close"] = ("Close", "Chiudi"),
             ["b.finish"] = ("Finish", "Fine"), ["b.retry"] = ("Try again", "Riprova"), ["b.closeapp"] = ("Close it and continue", "Chiudilo e continua"),

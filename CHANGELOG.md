@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 for Windows — 2027-01-02
+
+- App for Windows 10 and 11, x64 and ARM64, in C# with the same core. The files of the other systems do not change.
+- The installer is in English and Italian and needs no administrator. Files and folders can be sent from the menu of the right button.
+- Received files carry the mark that Windows gives to what comes from outside, so programs are checked before they start.
+
 ## 1.1.0 — 2027-01-02
 
 - Apps for macOS (Apple silicon and Intel), Linux (x64 and ARM64) and Android, each in the language of its system, with one core in C++. They do the same things as the page and send files to it and from it.

@@ -44,7 +44,8 @@ sealed class MainWindow : Window
         this.drive = drive;
         core = Core.Start(setup, Hear) ?? throw new IOException();
         Title = "Vault Drop";
-        Width = 1076; Height = 760; MinWidth = 720; MinHeight = 600;
+        var room = SystemParameters.WorkArea;  // small screens too
+        Width = Math.Min(1076, room.Width - 16); Height = Math.Min(760, room.Height - 16); MinWidth = Math.Min(760, room.Width); MinHeight = Math.Min(560, room.Height);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         FontFamily = Kit.Font; FontSize = 14; UseLayoutRounding = true;
         SetResourceReference(BackgroundProperty, "Bg");
@@ -56,6 +57,7 @@ sealed class MainWindow : Window
         outer.SetResourceReference(BackgroundProperty, "Bg");
         sea = new Sea(core) { Bottom = () => tray is { } t && stage.ActualWidth < 900 ? t.ActualHeight + 80 : 78, Dragging = on => { if (empty != null) empty.Opacity = on ? .25 : 1; } };
         sea.Take(stage);
+        stage.SizeChanged += (_, _) => Fit();
         stage.Children.Add(sea);
         outer.Children.Add(stage);
         toasts = Kit.Column(8);
@@ -70,8 +72,8 @@ sealed class MainWindow : Window
 
         SourceInitialized += (_, _) => { WinSystem.DarkTitle(this, Kit.Dark); WinSystem.Listen(this); };
         PreviewKeyDown += Keys;
-        Activated += (_, _) => { WinSystem.Quiet(this); Send("visible", ("on", true)); };
-        Deactivated += (_, _) => Send("visible", ("on", false));
+        Activated += (_, _) => { WinSystem.Quiet(this); Send("visible", ("on", true)); sea.Slow = false; };
+        Deactivated += (_, _) => { Send("visible", ("on", false)); sea.Slow = true; };
         StateChanged += (_, _) => sea.Run(WindowState != WindowState.Minimized);
         Loaded += (_, _) => sea.Run(true);
         // back from a sleep, or on another network
@@ -316,10 +318,11 @@ sealed class MainWindow : Window
         if (t.Yes("photos")) c.Children.Add(Kit.Beside(null, Kit.Text(words.Str("clean"), "small"), Kit.Switch("tray.clean", t.Yes("clean"), words.Str("clean"), v => Send("clean", ("on", v)))));
         if (t.Yes("all")) c.Children.Add(Kit.Button("tray.all", words.Str("all"), "users", "", () => Send("everyone")));
         var box = Kit.Box(c, "Panel", "Strong", 14, new Thickness(14));
-        box.Width = 346;
         box.Effect = Shadow();
         tray = Over(box, HorizontalAlignment.Left, VerticalAlignment.Bottom, 20, 0, 20, 72);
+        Fit();
     }
+    void Fit() { if (tray != null) tray.Width = Math.Clamp(stage.ActualWidth - 40, 280, 346); }
 
     // --------------------------------------------------------------------------------------- transfers
 

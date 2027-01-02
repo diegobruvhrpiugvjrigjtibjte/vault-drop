@@ -15,6 +15,7 @@ sealed class Sea : FrameworkElement
     TimeSpan last;
     public Func<double> Bottom = () => 78;
     public Action<bool>? Dragging;
+    public bool Slow;
 
     public Sea(Core core)
     {
@@ -27,7 +28,7 @@ sealed class Sea : FrameworkElement
         MouseLeftButtonUp += (_, e) => { var id = core.At(e.GetPosition(this)); if (id.Length > 0 && id == down) core.Send(new JsonObject { ["do"] = "tap", ["id"] = id }); down = ""; };
     }
 
-    /// <summary>It moves only while somebody can see it, and not more than about 60 times a second.</summary>
+    /// <summary>It moves only while somebody can see it, and not more than about 60 times a second; half of them behind another window or without a graphics card.</summary>
     public void Run(bool on)
     {
         if (on == running) return;
@@ -37,7 +38,7 @@ sealed class Sea : FrameworkElement
     void Tick(object? _, EventArgs e)
     {
         var now = ((RenderingEventArgs)e).RenderingTime;
-        if ((now - last).TotalMilliseconds < 14) return;
+        if ((now - last).TotalMilliseconds < (!held && (Slow || RenderCapability.Tier >> 16 == 0) ? 30 : 14)) return;
         last = now;
         InvalidateVisual();
     }
