@@ -52,7 +52,7 @@ button.dock { padding: 10px 15px; } button.cell { padding: 15px 14px; }
 button.mode { border-color: transparent; background: transparent; padding: 5px 4px; border-radius: 6px; } button.mode label { color: $muted; font-size: 12.5px; }
 button.mode.on { background: $panel; border-color: $strong; } button.mode.on label { color: $accent; }
 .modes { background: $soft; border: 1px solid $border; border-radius: 9px; padding: 4px; }
-entry, .area, .area text { background: $panel; background-image: none; color: $text; caret-color: $text; } entry { border: 1px solid $strong; border-radius: 8px; box-shadow: none; padding: 6px 10px; min-height: 24px; font-size: 14px; }
+entry, .area, .area textview, .area text { background: $panel; background-image: none; color: $text; caret-color: $text; } entry { border: 1px solid $strong; border-radius: 8px; box-shadow: none; padding: 6px 10px; min-height: 24px; font-size: 14px; }
 .area { border: 1px solid $strong; border-radius: 8px; padding: 6px 8px; font-size: 14px; } entry:focus { border-color: $accent; box-shadow: inset 0 0 0 1px $accent; } entry.wrong { border-color: $bad; box-shadow: inset 0 0 0 1px $bad; }
 entry image { color: $muted; }
 .tray, .sheet { background: $panel; border: 1px solid $strong; box-shadow: 0 6px 24px rgba(0,0,0,.18); } .tray { border-radius: 14px; padding: 14px; } .sheet { border-radius: 16px; }
@@ -65,7 +65,7 @@ switch { background: $strong; background-image: none; border: 0; border-radius: 
 switch slider { background: #ffffff; background-image: none; border: 0; border-radius: 10px; min-width: 20px; min-height: 20px; margin: 3px; box-shadow: none; } switch image { color: transparent; }
 button.colour { border: 2px solid transparent; border-radius: 21px; padding: 4px; background: transparent; } button.colour.on { border-color: $text; }
 scrolledwindow, viewport { background: transparent; border: 0; } scrollbar { background: transparent; border: 0; } scrollbar slider { background: $strong; }
-combobox button { padding: 5px 12px; } combobox button label { font-weight: 500; } combobox arrow { color: $muted; } menu { background: $panel; border: 1px solid $strong; } menuitem label { color: $text; }
+combobox button { padding: 5px 12px; } combobox button label { font-weight: 500; } combobox, combobox cellview, combobox box, menu, menuitem { color: $text; } combobox arrow { color: $muted; } menuitem:hover { background: $accentSoft; } menu { background: $panel; border: 1px solid $strong; } menuitem label { color: $text; }
 headerbar { background: $bg; background-image: none; border: 0; box-shadow: none; } headerbar .title { color: $text; font-size: 14px; font-weight: 600; } headerbar button { border-color: transparent; background: transparent; } headerbar button image { color: $muted; }
 )";
     const std::pair<const char*, const char*> all[] = {{"$accentSoft", theme->accentSoft}, {"$accent", theme->accent}, {"$bg", theme->bg}, {"$panel", theme->panel}, {"$soft", theme->soft}, {"$text", theme->text}, {"$muted", theme->muted},
@@ -211,7 +211,7 @@ static GtkWidget* wrap(GtkAlign at = GTK_ALIGN_START) {
     gtk_widget_set_halign(f, at);
     return f;
 }
-static void put(GtkWidget* flow, GtkWidget* w) { GtkWidget* c = gtk_flow_box_child_new(); gtk_widget_set_can_focus(c, FALSE); gtk_widget_set_valign(c, GTK_ALIGN_START); cls(c, "slot"); gtk_container_add(GTK_CONTAINER(c), w); gtk_container_add(GTK_CONTAINER(flow), c); }
+static void put(GtkWidget* flow, GtkWidget* w) { GtkWidget* c = gtk_flow_box_child_new(); gtk_widget_set_can_focus(c, FALSE); gtk_widget_set_valign(c, GTK_ALIGN_START); gtk_widget_set_halign(w, GTK_ALIGN_START); gtk_container_add(GTK_CONTAINER(c), w); gtk_container_add(GTK_CONTAINER(flow), c); }
 static string valueOf(GtkWidget* w) {
     if (GTK_IS_ENTRY(w)) return gtk_entry_get_text(GTK_ENTRY(w));
     if (GTK_IS_TEXT_VIEW(w)) { GtkTextBuffer* b = gtk_text_view_get_buffer(GTK_TEXT_VIEW(w)); GtkTextIter a, z; gtk_text_buffer_get_bounds(b, &a, &z); gchar* t = gtk_text_buffer_get_text(b, &a, &z, FALSE); string s = t; g_free(t); return s; }
@@ -297,7 +297,7 @@ static void pick(const string& what, const string& to, const string& mode) {
 }
 
 static void toast(const string& s, bool bad) {
-    GtkWidget* b = cls(gtk_event_box_new(), bad ? "toast wrong" : "toast");
+    GtkWidget* b = cls(column(0), bad ? "toast wrong" : "toast");
     gtk_widget_set_halign(b, GTK_ALIGN_CENTER);
     GtkWidget* l = gtk_label_new(s.c_str());
     gtk_label_set_line_wrap(GTK_LABEL(l), TRUE);
@@ -430,7 +430,7 @@ static void buildCard(Card& k, int id, const Json& c) {
         gtk_widget_set_sensitive(b, !yes(*p, "busy"));
         add(k.box, beside(nullptr, e, b, 8));
         if (!str(*p, "why").empty()) add(k.box, text(str(*p, "why"), "small bad"));
-        if (writing) gtk_widget_grab_focus(e);
+        if (writing) gtk_entry_grab_focus_without_selecting(GTK_ENTRY(e));
     }
     if (!list(c, "acts").empty()) {
         GtkWidget* f = wrap();
@@ -458,6 +458,7 @@ static void showCards(const Json& words) {
         ui.card.clear();
         ui.panel = cls(column(0), "panel");
         gtk_widget_set_size_request(ui.panel, 340, -1);
+        gtk_widget_set_hexpand(ui.panel, FALSE);  // the words inside ask for room: the panel keeps its width
         GtkWidget* h = beside(nullptr, text(str(words, "transfers"), "normal strong", 1), button("cards.clear", str(words, "clear"), "", "plain", [] { send({{"do", "clearFinished"}}); }));
         gtk_widget_set_margin_start(h, 18); gtk_widget_set_margin_end(h, 14); gtk_widget_set_margin_top(h, 14);
         add(ui.panel, h);
@@ -565,13 +566,13 @@ static void showSheet(const Json& words) {
             w = column(7);
             add(w, text(label, "small strong"));
             if (yes(p, "area")) {
-                f = cls(gtk_text_view_new(), "area");
+                f = gtk_text_view_new();
                 gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(f), GTK_WRAP_WORD_CHAR);
                 gtk_text_buffer_set_text(gtk_text_view_get_buffer(GTK_TEXT_VIEW(f)), str(p, "v").c_str(), -1);
                 gtk_text_view_set_accepts_tab(GTK_TEXT_VIEW(f), FALSE);
                 spoken(f, label);
                 name(f, "sheet." + pid);
-                GtkWidget* sw = gtk_scrolled_window_new(nullptr, nullptr);
+                GtkWidget* sw = cls(gtk_scrolled_window_new(nullptr, nullptr), "area");
                 gtk_widget_set_size_request(sw, -1, 150);
                 gtk_container_add(GTK_CONTAINER(sw), f);
                 add(w, sw);
@@ -636,8 +637,6 @@ static void showSheet(const Json& words) {
     add(sheet, h);
     GtkWidget* sw = gtk_scrolled_window_new(nullptr, nullptr);
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-    gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(sw), TRUE);
-    gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(sw), std::max(260, gtk_widget_get_allocated_height(ui.outer) - 110));
     gtk_widget_set_margin_start(body, 22); gtk_widget_set_margin_end(body, 22); gtk_widget_set_margin_top(body, 14); gtk_widget_set_margin_bottom(body, 22);
     gtk_container_add(GTK_CONTAINER(sw), body);
     add(sheet, sw);
@@ -652,6 +651,10 @@ static void showSheet(const Json& words) {
     gtk_overlay_add_overlay(GTK_OVERLAY(ui.outer), ui.shade);
     gtk_overlay_reorder_overlay(GTK_OVERLAY(ui.outer), ui.shade, 0);
     gtk_widget_show_all(ui.shade);
+    // as tall as its content, and no taller than the window: GTK alone would measure the words in a narrow column
+    int least, tall, room = std::max(260, gtk_widget_get_allocated_height(ui.outer) - 110);
+    gtk_widget_get_preferred_height_for_width(body, called == "connect" ? 618 : 468, &least, &tall);
+    gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(sw), std::min(tall, room));
     if (first && !live) gtk_widget_grab_focus(first); else gtk_widget_grab_focus(x);
 }
 
@@ -701,12 +704,10 @@ static void show() {
         gone(ui.room);
         if (!str(ui.state, "room").empty()) {
             ui.room = line(6);
-            add(ui.room, text(str(words, "code"), "small muted"));
+            add(ui.room, cls(gtk_label_new(str(words, "code").c_str()), "small muted"));
             add(ui.room, cls(gtk_label_new(str(ui.state, "room").c_str()), "small muted strong"));
             add(ui.room, button("room.leave", str(words, "leave"), "", "plain", [] { send({{"do", "leave"}}); }));
             add(ui.head, ui.room);
-            gtk_label_set_line_wrap(GTK_LABEL(gtk_container_get_children(GTK_CONTAINER(ui.room))->data), FALSE);
-            gtk_label_set_max_width_chars(GTK_LABEL(gtk_container_get_children(GTK_CONTAINER(ui.room))->data), -1);
             gtk_widget_show_all(ui.room);
         }
     }

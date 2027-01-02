@@ -20,8 +20,8 @@ class Device {
   async shot(name) { await sleep(350); const f = path.join(OUT, name + '.png'); await this.say({ shot: f }, 'shot'); ok(`picture ${name}`, fs.existsSync(f) && fs.statSync(f).size > 5000); }
   sheet(name) { return this.until(`window ${name}`, (s) => s.sheet?.name === name && s.sheet); }
 }
-const wide = (d) => [d, WS, BASE], A = new Device('Anna', /\.mjs$/.test(process.env.APP) ? process.execPath : process.env.APP, () => (/\.mjs$/.test(process.env.APP) ? [process.env.APP] : ['--drive']), (d) => ({ VAULT_DROP_DIR: d, VAULT_DROP_SERVER: WS, VAULT_DROP_ORIGIN: BASE }), 0, { language: process.env.LANG2 || 'en' });
-const B = new Device('Marco', process.env.PEER, wide, () => ({}), 2); let C;
+const script = (f) => f.endsWith('.mjs'), run = (f) => (script(f) ? process.execPath : f), wide = (d) => [...(script(process.env.PEER) ? [process.env.PEER] : []), d, WS, BASE], A = new Device('Anna', run(process.env.APP), () => (script(process.env.APP) ? [process.env.APP] : ['--drive']), (d) => ({ VAULT_DROP_DIR: d, VAULT_DROP_SERVER: WS, VAULT_DROP_ORIGIN: BASE }), 0, { language: process.env.LANG2 || 'en' });
+const B = new Device('Marco', run(process.env.PEER), wide, () => ({}), 2); let C;
 const stop = async () => { for (const d of [A, B, C]) if (d) { d.end = true; d.p.stdin.end(); } await sleep(1500); for (const d of [A, B, C]) d?.p.kill(); fs.rmSync(path.join(dir, 'Anna'), { recursive: true, force: true }); console.log(bad ? `${bad} wrong` : 'all right'); process.exit(bad ? 1 : 0); };
 setTimeout(() => { ok('in time', false, JSON.stringify(A.state).slice(0, 800)); stop(); }, +(process.env.T || 85) * 1000).unref();
 try {
@@ -50,7 +50,7 @@ try {
   await A.press('dock.text'); await A.sheet('text'); await A.write('sheet.text', 'Ci vediamo alle 9'); await A.shot('8-text'); await A.press('sheet.go'); await B.until('text', (x) => x.cards[0]?.said === 'Ci vediamo alle 9'); ok('text sent', true);
   await tap(); await A.sheet('person'); await A.shot('9-device'); await A.press('sheet.verify'); s = await A.sheet('verify'); await A.shot('10-digits'); await A.press('sheet.yes'); await A.until('closed', (x) => !x.sheet);
   await A.press('top.settings'); await A.sheet('settings'); await A.write('sheet.name', 'Anna Rossi'); await A.shot('11-settings'); await A.press('sheet.vaultOnly'); await A.press('sheet.vaultOnly'); await A.press('sheet.close');
-  C = new Device('Studio', process.env.PEER, wide, () => ({}), 4); C.send({ do: 'link', link }); await A.until('two', (x) => /^2 /.test(x.status.text)); A.send({ do: 'sheet', id: 0, act: '' });
+  C = new Device('Studio', run(process.env.PEER), wide, () => ({}), 4); C.send({ do: 'link', link }); await A.until('two', (x) => /^2 /.test(x.status.text)); A.send({ do: 'sheet', id: 0, act: '' });
   await A.press('top.settings'); s = await A.sheet('settings'); A.send({ do: 'sheet', id: s.id, act: 'theme', value: 'dark' }); await A.until('dark', (x) => x.theme === 'dark'); A.send({ do: 'sheet', id: s.id, act: 'language', value: 'it' }); await A.until('italian', (x) => x.lang === 'it'); await sleep(300); await A.shot('12-dark-settings'); await A.press('sheet.close');
   A.send({ do: 'add', paths: [file, path.join(src, 'Vacanza')] }); await A.until('tray', (x) => x.tray); await sleep(1500); await A.shot('13-dark'); await A.say({ size: [680, 600] }, 'sized'); await A.shot('14-narrow');
 } catch (e) { ok(e.message, false); try { await A.shot('wrong'); } catch { /* closed */ } }
