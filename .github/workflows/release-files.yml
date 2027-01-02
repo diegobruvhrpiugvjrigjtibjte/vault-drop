@@ -1,0 +1,31 @@
+name: Release files
+# Moves the files built by a successful run of this repository into a release, without passing from a slow line.
+# Each file must have the SHA-256 written by who starts it.
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: Run that built the files, required: true }
+      tag: { description: Release, required: true }
+      sums: { description: "SHA-256 and name of each file, separated by |", required: true }
+permissions:
+  contents: write
+  actions: read
+jobs:
+  files:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ inputs.run }}
+      TAG: ${{ inputs.tag }}
+      SUMS: ${{ inputs.sums }}
+    steps:
+      - run: |
+          test "$(gh run view "$RUN" --json conclusion -q .conclusion)" = success
+          gh run download "$RUN" -D built
+          mkdir out && find built -type f -name 'Vault-Drop-*' -exec mv -t out {} +
+          cd out
+          tr '|' '\n' <<< "$SUMS" | sed '/^ *$/d' > ../sums
+          sha256sum -c --strict ../sums
+          awk '{print $2}' ../sums | xargs -I{} gh release upload "$TAG" {} --clobber
