@@ -13,6 +13,8 @@
     { id: 'notch', name: 'NotchIsland', url: 'https://notch-island.vaultsemplice.com/' },
     { id: 'safe', name: 'Vault Safe', url: 'https://safe.vaultsemplice.com/' },
     { id: 'qr', name: 'QR Art Studio', url: 'https://qr-art-studio.vaultsemplice.com/' },
+    { id: 'music', name: 'Vault Music Studio', url: 'https://music.vaultsemplice.com/' },
+    { id: 'creative', name: 'Vault Creative Studio', url: 'https://studio.vaultsemplice.com/' },
     { id: 'pdf', name: 'Vault PDF Studio', url: 'https://pdf-studio.vaultsemplice.com/' },
     { id: 'lab', name: 'Vault File Lab', url: 'https://file-lab.vaultsemplice.com/' },
     { id: 'repair', name: 'Vault Repair Lab', url: 'https://repair-lab.vaultsemplice.com/' },
