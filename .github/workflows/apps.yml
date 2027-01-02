@@ -29,6 +29,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 24 }
       - run: sudo apt-get update -q && sudo apt-get install -qy libgtk-3-dev xvfb dbus-x11 fonts-inter desktop-file-utils gnome-themes-extra
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with: { path: work/libs, key: "libs-${{ matrix.os }}-${{ hashFiles('apps/core/deps.sh', 'apps/core/third_party/*.patch') }}" }
       - run: bash apps/linux/build.sh "$VERSION" work/libs work/out
       - run: desktop-file-validate apps/linux/com.vaultsemplice.drop.desktop && work/out/build/core/core-test
       - name: Install the package and press every button
@@ -61,6 +63,8 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 24 }
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with: { path: work/libs, key: "libs-${{ matrix.os }}-${{ hashFiles('apps/core/deps.sh', 'apps/core/third_party/*.patch') }}" }
       # the file for everybody has both architectures and is built once; on Intel only its own part, for the tests
       - run: bash apps/macos/build.sh "$VERSION" work/libs work/out ${{ matrix.arch == 'x86_64' && 'x86_64' || '' }}
       - name: Test programs

@@ -14,6 +14,9 @@
 #include "../core/third_party/json.hpp"
 #include "api.h"
 
+#undef G_CALLBACK  // with commas inside the functions
+#define G_CALLBACK(...) (reinterpret_cast<GCallback>(__VA_ARGS__))
+
 using std::string;
 using Json = nlohmann::json;
 static string str(const Json& j, const char* k) { auto i = j.find(k); return i != j.end() && i->is_string() ? i->get<string>() : ""; }
