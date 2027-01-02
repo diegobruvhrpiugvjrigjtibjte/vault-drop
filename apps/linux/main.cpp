@@ -810,7 +810,7 @@ static gboolean drawSea(GtkWidget* w, cairo_t* c, gpointer) {
     gboolean moving = TRUE;
     g_object_get(gtk_settings_get_default(), "gtk-enable-animations", &moving, nullptr);
     size_t n = 0;
-    const float* v = vd_frame(core, float(W), float(H), ui.tray && W < 860 ? H * .26f : 78, theme->dark, !moving, &n);
+    const float* v = vd_frame(core, float(W), float(H), ui.tray && W < 900 ? float(gtk_widget_get_allocated_height(ui.tray)) + 80 : 78, theme->dark, !moving, &n);
     play(c, v, n, [c, w](int k, double x, double y, double size, bool bold, double width, GdkRGBA q) {
         PangoLayout* l = gtk_widget_create_pango_layout(w, vd_frame_text(core, k));
         PangoFontDescription* f = pango_font_description_copy(pango_context_get_font_description(gtk_widget_get_pango_context(w)));

@@ -144,9 +144,23 @@ void Sea::slots() {
     mine->gy = h - bottom - (small ? 92 : 118);
     mine->size = small ? 42 : 56;
     if (!mine->placed) { mine->x = mine->gx; mine->y = h; mine->placed = true; }
+    float top = small ? 122 : 104, free = mine->gy - mine->size - top;
+    if (free < 140 && w > (n ? 350 : 640)) {  // a low window, such as a phone held sideways: everybody on one line
+        float high = h - bottom - top - 46, x0 = std::max(70.f, w * .15f), from = x0 + std::max(90.f, w * .16f), step = (w - 50 - from) / float(std::max<size_t>(n, 1));
+        mine->gx = x0;
+        mine->size = std::max(24.f, std::min(mine->size, high / 2));
+        mine->gy = top + std::max(high / 2, mine->size);
+        size_t i = 0;
+        for (auto& e : list) {
+            e.second->gx = from + step * (float(i++) + .5f);
+            e.second->gy = mine->gy;
+            e.second->size = std::max(20.f, std::min({54.f, high / 2, step / 2 - 8}));
+        }
+        return;
+    }
     if (!n) return;
     size_t per = small ? 3 : size_t(std::max(4, std::min(7, int(w / 190)))), rows = (n + per - 1) / per, k = 0;
-    float top = small ? 122 : 104, room = std::max(60.f, mine->gy - mine->size - top);
+    float room = std::max(60.f, free);
     float R = std::max(30.f, std::min({small ? 56.f : 92.f, w / (float(std::min(n, per)) * 2.9f), room / (float(rows) * 2.5f)}));
     for (auto& e : list) {
         size_t row = k / per, inRow = std::min(per, n - row * per), i = k % per;

@@ -469,7 +469,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemVa
         if let t = tray {
             let k = min(360, w - 40), h = t.fit(k)
             t.frame = CGRect(x: 20, y: H - below - 28 - h, width: k, height: h)
-            if w < 860 { sea.bottom = min(H * 0.26, below + 36 + h) }  // the bubbles move up when there is no room beside it
+            if w < 900 { sea.bottom = below + 36 + h }  // the bubbles move up when there is no room beside it
         }
         if let e = empty { let k = min(430, w - 40), h = e.fit(k); e.frame = CGRect(x: (w - k) / 2, y: max(84, H * 0.38 - h / 2), width: k, height: h) }
         if let s = shade, let c = sheet, let t = sheetTitle, let x = sheetClose, let b = sheetScroll {

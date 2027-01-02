@@ -3,7 +3,7 @@
 [English](README.md) · [Italiano](README.it.md)
 
 Sends files and folders straight from one device to another on the same Wi-Fi. The devices appear as bubbles: drop a file on one and
-it goes there, encrypted, without an upload and without an account. It runs in the browser and is free.
+it goes there, encrypted, without an upload and without an account. It is free and runs in the browser or as an app for macOS, Linux and Android; the two talk to each other.
 
 **App:** https://drop.vaultsemplice.com/
 
@@ -11,12 +11,41 @@ it goes there, encrypted, without an upload and without an account. It runs in t
 
 ![A file dragged towards a bubble](docs/drag.webp)
 
+| macOS | Linux | Android |
+|---|---|---|
+| ![The app on macOS](docs/macos.webp) | ![The app on Linux, dark theme](docs/linux.webp) | ![The app on Android](docs/android.webp) |
+
 ## Download
 
-- [Latest release](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/latest): a zip of the ready-to-serve site and its server, with its SHA-256
-- SHA-256 of 1.0.0: `5b6d5f4b49cdf84c2588ee99c7748c8c5146bd7d7271ed38bd0039b68af47742`
-- [VirusTotal analysis](https://www.virustotal.com/gui/file/5b6d5f4b49cdf84c2588ee99c7748c8c5146bd7d7271ed38bd0039b68af47742)
-- [Guide with PDF, in five languages](https://documentation.vaultsemplice.com/?guide=drop)
+| System | Needs | File |
+|---|---|---|
+| **macOS** | macOS 11 or later, Apple silicon and Intel | [.dmg](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-macos-universal.dmg) |
+| **Linux x64** | Ubuntu 22.04, Debian 12, Fedora 36 or later | [.deb](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-linux-x64.deb) · [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-linux-x64.tar.gz) |
+| **Linux ARM64** | as above, Raspberry Pi and others | [.deb](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-linux-arm64.deb) · [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-linux-arm64.tar.gz) |
+| **Android** | Android 11 or later | [.apk](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-android.apk) |
+| **Windows, iPhone, all the others** | an up-to-date browser | [drop.vaultsemplice.com/app](https://drop.vaultsemplice.com/app/) |
+
+On macOS and Linux one command downloads the app, checks its SHA-256 and installs it:
+
+```bash
+curl -fsSL https://drop.vaultsemplice.com/install.sh | sh
+```
+
+The SHA-256 of every file is in `SHA256SUMS.txt` of the [release](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/latest), and with the VirusTotal
+analyses on the [download page](https://drop.vaultsemplice.com/download/#check). There is also a zip of the ready-to-serve site with its server.
+
+### If a warning appears, or it does not start
+
+The apps do not come from a store and have no paid certificate, so the first time the system says that it does not know them.
+
+- **macOS**: press Done, then System Settings > Privacy & Security > **Open Anyway** (macOS 14 or earlier: Control-click the app, Open).
+  Allow the local network, otherwise no device appears: Privacy & Security > Local Network > Vault Drop.
+- **Linux**: `sudo apt install ./Vault-Drop-1.1.0-linux-x64.deb`, or `./install.sh` in the folder of the archive. If `libgtk-3.so.0` is
+  missing: `sudo apt install libgtk-3-0`, `sudo dnf install gtk3` or `sudo pacman -S gtk3`.
+- **Android**: allow installs from this source. If Play Protect does not know the app: More details > **Install anyway**. On Samsung turn
+  off Auto Blocker while you install.
+
+[All the steps](https://drop.vaultsemplice.com/download/) · [Guide with PDF, in five languages](https://documentation.vaultsemplice.com/?guide=drop)
 
 ## What it does
 
@@ -41,11 +70,13 @@ and there are no relay servers: if the two devices cannot reach each other, the 
 
 - Same local network only. Guest networks, VPNs and some offices keep devices apart
 - Internet is needed to open the page and to let the devices meet
-- Both pages must stay open
+- Page or app must stay open on both devices
 - A `.vault` can hold up to 400 MB per transfer. Direct sending has no limit set by us, but without a folder the browser keeps the
   files until they are saved
 - Tested in Chrome on a computer, between two separate browsers on the same machine, where 63 MB took about 10–14 seconds on an old
   Intel i5. **Not yet tested between real devices, on phones, or in Firefox and Safari**
+- The apps were tested on GitHub machines with macOS 15 and Ubuntu 22.04, on a Mac with an Intel processor, and on an emulator with
+  Android 16. **Not yet tested on real phones, nor on other Linux desktops**. There is no app for Windows and iPhone
 
 ## Run it locally
 
@@ -55,7 +86,7 @@ npm test        # keys, altered messages, paths, zip, photos, transfers, drops, 
 npm run dev     # the site and its server on this computer, with wrangler (downloaded by npx)
 ```
 
-Node.js 20 or later. There is no build step. To publish your own copy change the address in `server/index.js` and in
+Node.js 20 or later. The site has no build step; to build the apps see [apps/README.md](apps/README.md). To publish your own copy change the address in `server/index.js` and in
 `public/_headers`, and set a secret with `npx wrangler secret put PEPPER`.
 
 ## Structure
@@ -74,6 +105,7 @@ public/
   sw.js                          Only for "Share" on Android
   vendor/                        Simple Vault engine and SHA-256, with their licences
 server/index.js                  Lets two browsers meet
+apps/                            The apps: core in C++, macOS, Linux, Android (see apps/README.md)
 tests/                           Automatic tests, and two real browsers that talk
 PROTOCOL.md                      The messages
 ```
@@ -83,7 +115,7 @@ Other people's work, served from this site: [noble](https://github.com/paulmillr
 
 ## Documents
 
-- [The protocol](PROTOCOL.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
+- [The protocol](PROTOCOL.md) · [The apps](apps/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
 - [License](LICENSE), [additional permissions](PERMISSIONS.md), [commercial license](COMMERCIAL.md)
 
 ## License

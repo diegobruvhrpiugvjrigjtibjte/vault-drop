@@ -163,6 +163,7 @@ public final class MainActivity extends Activity {
         root.addView(toastPlace, place(Kit.FILL, Kit.FILL, 0));
     }
     /** Gives every piece its place: bars of the phone, keyboard, one column or two. */
+    private int emptyTop() { return getResources().getConfiguration().screenHeightDp < 520 ? room == null ? 76 : 92 : 150; }
     private void arrange() {
         if (sea == null || head == null) return;
         int w = root.getWidth(), low = Math.max(bars.bottom, keyboard);
@@ -179,6 +180,7 @@ public final class MainActivity extends Activity {
         p.setMargins(0, bars.top + k.dp(10), (two && panel != null ? 0 : bars.right) + side, 0);
         p = (FrameLayout.LayoutParams) hint.getLayoutParams();
         p.setMargins(k.dp(20), bars.top + k.dp(room == null ? 62 : 84), k.dp(20), 0);
+        if (empty != null) ((FrameLayout.LayoutParams) empty.getLayoutParams()).topMargin = k.dp(emptyTop());
         p = (FrameLayout.LayoutParams) bottom.getLayoutParams();
         p.setMargins(bars.left + side, 0, side, foot);
         p.width = w - (two && panel != null ? k.dp(350) : 0) > k.dp(520) ? k.dp(380) : Kit.FILL;
@@ -248,8 +250,7 @@ public final class MainActivity extends Activity {
                 ((Kit.Box.LayoutParams) c.getChildAt(2).getLayoutParams()).gravity = Gravity.CENTER_HORIZONTAL;
                 if (!e.optString("far").isEmpty()) { TextView f = k.text(e.optString("far"), 13.5f, Theme.now.text, Kit.PLAIN); f.setBackground(k.shape(Theme.now.accentSoft, 0, 10)); f.setPadding(k.dp(14), k.dp(12), k.dp(14), k.dp(12)); c.add(f); }
                 FrameLayout.LayoutParams p = place(Math.min(k.dp(430), getResources().getDisplayMetrics().widthPixels - k.dp(48)), Kit.WRAP, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-                boolean low = getResources().getConfiguration().screenHeightDp < 520;
-                p.topMargin = k.dp(low ? 76 : 150);
+                p.topMargin = k.dp(emptyTop());
                 stage.addView(c, p);
                 empty = c;
             } else empty = null;

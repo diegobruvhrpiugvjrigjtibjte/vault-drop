@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 — 2027-01-02
+
+- Apps for macOS (Apple silicon and Intel), Linux (x64 and ARM64) and Android, each in the language of its system, with one core in C++. They do the same things as the page and send files to it and from it.
+- In the apps, files are written straight into a folder; on Android there is "Share" from other apps, and the QR code of another device opens the app.
+- Download page with the security warnings of each system, what to do if the app does not start, SHA-256 and VirusTotal, and an installer for macOS and Linux.
+- A device that has chosen to be hidden is told so, instead of "Connecting…".
+- If the line dropped just after a pause, the other side could wait for ever: the pause is said again and the transfer goes on.
+
 ## 1.0.1 — 2027-01-02
 
 - Devices find each other again in about 2 seconds after a phone has slept. Before, the page did not notice that its line was dead and could take minutes.

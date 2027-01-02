@@ -3,7 +3,7 @@
 [English](README.md) · [Italiano](README.it.md)
 
 Invia file e cartelle direttamente da un dispositivo all'altro sullo stesso Wi-Fi. I dispositivi appaiono come bolle: lascia cadere un
-file su una e ci arriva, cifrato, senza caricarlo e senza account. Funziona nel browser ed è gratuito.
+file su una e ci arriva, cifrato, senza caricarlo e senza account. È gratuito e funziona nel browser o come app per macOS, Linux e Android; i due si parlano fra loro.
 
 **App:** https://drop.vaultsemplice.com/
 
@@ -11,12 +11,41 @@ file su una e ci arriva, cifrato, senza caricarlo e senza account. Funziona nel 
 
 ![Un file trascinato verso una bolla](docs/drag.webp)
 
+| macOS | Linux | Android |
+|---|---|---|
+| ![L'app su macOS](docs/macos.webp) | ![L'app su Linux, tema scuro](docs/linux.webp) | ![L'app su Android](docs/android.webp) |
+
 ## Download
 
-- [Ultima versione](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/latest): uno zip del sito pronto da servire e del suo server, con il suo SHA-256
-- SHA-256 della 1.0.0: `5b6d5f4b49cdf84c2588ee99c7748c8c5146bd7d7271ed38bd0039b68af47742`
-- [Analisi VirusTotal](https://www.virustotal.com/gui/file/5b6d5f4b49cdf84c2588ee99c7748c8c5146bd7d7271ed38bd0039b68af47742)
-- [Guida con PDF, in cinque lingue](https://documentation.vaultsemplice.com/?guide=drop)
+| Sistema | Serve | File |
+|---|---|---|
+| **macOS** | macOS 11 o successivo, Apple silicon e Intel | [.dmg](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-macos-universal.dmg) |
+| **Linux x64** | Ubuntu 22.04, Debian 12, Fedora 36 o successivi | [.deb](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-linux-x64.deb) · [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-linux-x64.tar.gz) |
+| **Linux ARM64** | come sopra, Raspberry Pi e altri | [.deb](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-linux-arm64.deb) · [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-linux-arm64.tar.gz) |
+| **Android** | Android 11 o successivo | [.apk](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/download/v1.1.0/Vault-Drop-1.1.0-android.apk) |
+| **Windows, iPhone, tutti gli altri** | un browser aggiornato | [drop.vaultsemplice.com/app](https://drop.vaultsemplice.com/app/) |
+
+Su macOS e Linux un solo comando scarica l'app, controlla la sua SHA-256 e la installa:
+
+```bash
+curl -fsSL https://drop.vaultsemplice.com/install.sh | sh
+```
+
+La SHA-256 di ogni file è in `SHA256SUMS.txt` della [versione pubblicata](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-drop/releases/latest), e insieme alle analisi
+VirusTotal nella [pagina di download](https://drop.vaultsemplice.com/download/#check). C'è anche uno zip del sito pronto da servire con il suo server.
+
+### Se compare un avviso, o non si avvia
+
+Le app non arrivano da uno store e non hanno un certificato a pagamento, quindi la prima volta il sistema dice che non le conosce.
+
+- **macOS**: premi Fine, poi Impostazioni di Sistema > Privacy e sicurezza > **Apri comunque** (macOS 14 o precedente: Control e clic
+  sull'app, Apri). Consenti la rete locale, altrimenti non appare nessun dispositivo: Privacy e sicurezza > Rete locale > Vault Drop.
+- **Linux**: `sudo apt install ./Vault-Drop-1.1.0-linux-x64.deb`, oppure `./install.sh` nella cartella dell'archivio. Se manca
+  `libgtk-3.so.0`: `sudo apt install libgtk-3-0`, `sudo dnf install gtk3` o `sudo pacman -S gtk3`.
+- **Android**: consenti l'installazione da questa origine. Se Play Protect non conosce l'app: Ulteriori dettagli > **Installa comunque**.
+  Su Samsung spegni Blocco automatico mentre installi.
+
+[Tutti i passi](https://drop.vaultsemplice.com/download/) · [Guida con PDF, in cinque lingue](https://documentation.vaultsemplice.com/?guide=drop)
 
 ## Cosa fa
 
@@ -41,11 +70,13 @@ server di passaggio: se i due dispositivi non si raggiungono, il trasferimento n
 
 - Solo sulla stessa rete locale. Le reti per ospiti, le VPN e alcuni uffici tengono separati i dispositivi
 - Internet serve per aprire la pagina e far incontrare i dispositivi
-- Le due pagine devono restare aperte
+- La pagina o l'app deve restare aperta su tutti e due i dispositivi
 - Un `.vault` può contenere fino a 400 MB per trasferimento. L'invio diretto non ha un limite messo da noi, ma senza una cartella il
   browser tiene i file finché non vengono salvati
 - Provato in Chrome su un computer, fra due browser separati sulla stessa macchina, dove 63 MB hanno richiesto circa 10–14 secondi su un
   vecchio Intel i5. **Non ancora provato fra dispositivi veri, su telefoni, in Firefox e in Safari**
+- Le app sono state provate sulle macchine di GitHub con macOS 15 e Ubuntu 22.04, su un Mac con processore Intel e su un emulatore con
+  Android 16. **Non ancora provate su telefoni veri né su altri desktop Linux**. Non c'è un'app per Windows e iPhone
 
 ## Provarlo in locale
 
@@ -55,7 +86,7 @@ npm test        # chiavi, messaggi alterati, percorsi, zip, foto, trasferimenti,
 npm run dev     # il sito e il suo server su questo computer, con wrangler (scaricato da npx)
 ```
 
-Node.js 20 o successivo. Niente da compilare. La struttura delle cartelle è nel [README inglese](README.md#structure), il protocollo in
+Node.js 20 o successivo. Il sito non si compila; per compilare le app vedi [apps/README.md](apps/README.md) (in inglese). La struttura delle cartelle è nel [README inglese](README.md#structure), il protocollo in
 [PROTOCOL.md](PROTOCOL.md) (in inglese).
 
 ## Licenza
