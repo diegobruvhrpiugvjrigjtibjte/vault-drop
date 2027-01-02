@@ -1,6 +1,7 @@
 // Tests of the core without a network.  core-test <work folder> <samples folder> [files to seal for the website]
-#include <sys/stat.h>
+#ifndef _WIN32
 #include <unistd.h>
+#endif
 
 #ifdef __APPLE__
 #include <CoreFoundation/CoreFoundation.h>
@@ -19,7 +20,7 @@ static Bytes fromHex(const string& s) { Bytes b; for (size_t i = 0; i < s.size()
 static string hashOf(const string& path) { Sha256 h; Item i; i.from = path; auto r = i.open(); Bytes b(1 << 16); for (uint64_t at = 0; size_t n = r->read(at, b.data(), b.size()); at += n) h.update(b.data(), n); return h.hexDigest(); }
 
 int main(int argc, char** argv) {
-    string dir = argv[1], samples = argv[2];
+    string dir = slashes(argv[1]), samples = slashes(argv[2]);
     removeAll(dir);
     makeFolder(dir);
 
@@ -48,7 +49,9 @@ int main(int argc, char** argv) {
     makeFolder(dir + "/src/Folder è/sub");
     writeFile(dir + "/src/Folder è/one.txt", "one");
     writeFile(dir + "/src/Folder è/sub/two.txt", string(300000, 'x'));
+#ifndef _WIN32
     symlink("/etc/hosts", (dir + "/src/Folder è/link").c_str());
+#endif
     Items all;
     walk(dir + "/src/Folder è", all);
     string names;
@@ -57,7 +60,31 @@ int main(int argc, char** argv) {
     uint64_t written = 0;
     { Writer w(dir + "/out.zip"); zip(all, [&](const uint8_t* d, size_t n) { w.write(d, n); written += n; }, [](double) {}); w.close(); }
     is(written == zipSize(all), "ZIP of the size announced");
+#ifdef _WIN32
+    is(system(("tar -xOf \"" + shown(dir + "/out.zip") + "\" > nul").c_str()) == 0, "ZIP opened by Windows");
+    makeFolder(dir + "/links/real");
+    writeFile(dir + "/links/real/one.txt", "one");
+    system(("mklink /J \"" + shown(dir + "/links/back") + "\" \"" + shown(dir + "/links") + "\" > nul").c_str());
+    Items once;
+    walk(dir + "/links", once);
+    is(exists(dir + "/links/back") && once.size() == 1, "a link to a folder is not followed");
+    removeAll(dir + "/links/back");
+    is(!exists(dir + "/links/back") && exists(dir + "/links/real/one.txt"), "a link is removed, and not what it leads to");
+    string deep = dir;  // longer than the 260 characters of the old programs
+    for (int i = 0; i < 12; i++) deep += "/a folder with a long name " + std::to_string(i);
+    makeFolder(deep);
+    writeFile(deep + "/file è.txt", "deep");
+    Items far;
+    walk(shown(dir) + "\\a folder with a long name 0", far);
+    is(deep.size() > 300 && far.size() == 1 && readFile(far[0].from, 10) == "deep", "a path of " + std::to_string(deep.size()) + " characters");
+    is(moveTo(deep + "/file è.txt", deep + "/other.txt") && exists(deep + "/other.txt") && !exists(deep + "/file è.txt"), "another name");
+    markReceived(deep + "/other.txt");
+    is(readFile(deep + "/other.txt:Zone.Identifier", 100).find("ZoneId=3") != string::npos && readFile(deep + "/other.txt", 10) == "deep", "a received file is marked");
+    removeAll(dir + "/a folder with a long name 0");
+    is(!exists(dir + "/a folder with a long name 0"), "a deep folder is removed");
+#else
     is(system(("/usr/bin/unzip -tq '" + dir + "/out.zip' > /dev/null").c_str()) == 0, "ZIP opened by unzip");
+#endif
 
     std::cout << "Containers\n";
     Bytes content = randomBytes(3000000);

@@ -1,7 +1,5 @@
 #include "transfer.h"
 
-#include <unistd.h>
-
 #include <algorithm>
 
 namespace drop {
@@ -63,7 +61,7 @@ void Transfers::end(TransferPtr t, Transfer::State state, const string& why) {
 
 /** Takes a transfer out of the list. The files that have arrived stay where they are. */
 void Transfers::remove(TransferPtr t) {
-    if (!t->sealed.empty()) unlink(t->sealed.c_str());
+    if (!t->sealed.empty()) removeFile(t->sealed);
     list.erase(std::remove(list.begin(), list.end(), t), list.end());
 }
 
@@ -409,11 +407,11 @@ void Transfers::finish(PeerPtr peer, TransferPtr t) {
     auto pair = key->second;
     auto o = std::make_shared<Opened>();
     string vault = t->temp + "/" + t->items[0].path, plain = scratch(), keep = scratch();
-    worker.add([=] { *o = openWithKey(vault, t->temp + "/.open", *pair); if (rename(vault.c_str(), keep.c_str()) != 0) unlink(vault.c_str()); },
+    worker.add([=] { *o = openWithKey(vault, t->temp + "/.open", *pair); if (!moveTo(vault, keep)) removeFile(vault); },
         [this, t, o, keep](string error) {
-            if (t->ended()) { unlink(keep.c_str()); return; }
+            if (t->ended()) { removeFile(keep); return; }
             if (!error.empty()) { end(t, Transfer::Failed, error == "space" ? error : "altered"); return; }
-            rename((t->temp + "/.open").c_str(), (t->temp + "/" + o->name).c_str());
+            moveTo(t->temp + "/.open", t->temp + "/" + o->name);
             Item x;
             x.path = o->name;
             x.type = o->type;
@@ -432,13 +430,14 @@ void Transfers::store(TransferPtr t) {
         string top = split(x.path, '/')[0];
         if (names.count(top)) continue;
         string name = freeName(t->into, top), to = t->into + "/" + name;
-        if (rename((t->temp + "/" + top).c_str(), to.c_str()) != 0) { end(t, Transfer::Failed, "write"); return; }
+        if (!moveTo(t->temp + "/" + top, to)) { end(t, Transfer::Failed, "write"); return; }
         names[top] = name;
         t->saved.push_back(to);
     }
     for (Item& x : t->items) {
         string top = split(x.path, '/')[0];
         x.from = t->into + "/" + names[top] + x.path.substr(top.size());
+        markReceived(x.from);
     }
     end(t, Transfer::Done);
 }

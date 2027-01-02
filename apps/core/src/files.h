@@ -4,17 +4,23 @@
 
 namespace drop {
 
+#ifdef _WIN32
+using File = void*;
+#else
+using File = int;
+#endif
+
 /** A file open for reading. */
 class Reader {
 public:
-    explicit Reader(int fd) : fd(fd) {}
+    explicit Reader(File file) : file(file) {}
     ~Reader();
     Reader(const Reader&) = delete;
     size_t read(uint64_t at, uint8_t* out, size_t n);
     uint64_t size();
 
 private:
-    int fd;
+    File file;
 };
 
 /** Files known to Android by an address and not by a path: the app opens them. */
@@ -43,6 +49,14 @@ void makeFolder(const string& path);
 void removeAll(const string& path);
 bool exists(const string& path);
 bool isFolder(const string& path);
+/** Gives a file or a folder another name, in place of the file that has it. */
+bool moveTo(const string& from, const string& to);
+void removeFile(const string& path);
+/** Windows only: written next to a file that came from another device, as browsers do. */
+void markReceived(const string& path);
+/** Inside the core the parts of a path are divided by "/" on every system: these two change it on the way in and on the way out. */
+string slashes(const string& path);
+string shown(const string& path);
 /** "name (2).ext" when the name is taken. */
 string freeName(const string& folder, const string& name);
 void writeFile(const string& path, const string& text);
@@ -57,7 +71,7 @@ public:
     void close();
 
 private:
-    int fd;
+    File file;
 };
 
 using Sink = std::function<void(const uint8_t*, size_t)>;

@@ -1,7 +1,5 @@
 #include "app.h"
 
-#include <unistd.h>
-
 #include <algorithm>
 #include <cmath>
 
@@ -442,7 +440,7 @@ void App::add(const Json& m) {
             if (!it.from.empty() && items->size() < 20000) items->push_back(it);
         }
     std::vector<string> paths;
-    if (m.contains("paths") && m["paths"].is_array()) for (const Json& x : m["paths"]) if (x.is_string()) paths.push_back(x.get<string>());
+    if (m.contains("paths") && m["paths"].is_array()) for (const Json& x : m["paths"]) if (x.is_string()) paths.push_back(slashes(x.get<string>()));
     worker->add([items, paths] { for (const string& p : paths) walk(p, *items); }, [this, items, to, mode](string) { addItems(*items, to, mode); });
 }
 
@@ -559,7 +557,7 @@ void App::offered(TransferPtr t) {
     std::weak_ptr<Sheet> weak = s;
     s->on = [this, t, weak](const string& act, const Json& m) {
         if (act == "other") { emit({{"ev", "pick"}, {"what", "destination"}, {"to", std::to_string(t->number)}}); return; }
-        if (act == "destination") transfers->accept(t, str(m, "path"));
+        if (act == "destination") transfers->accept(t, slashes(str(m, "path")));
         if (act == "no") transfers->refuse(t);
         if (act == "yes") transfers->accept(t, folder());
         if (auto s = weak.lock()) close(s);
@@ -601,7 +599,7 @@ void App::cardAction(const string& act, uint64_t n, const Json& m) {
                 Bytes buf(1 << 20);
                 for (uint64_t at = 0; size_t k = r->read(at, buf.data(), buf.size()); at += k) w.write(buf.data(), k);
                 w.close();
-                unlink(from.c_str());
+                removeFile(from);
             },
             [this, saved](string error) { if (error.empty()) { emit({{"ev", "saved"}, {"paths", {*saved}}}); toast(L("Saved: ", "Salvato: ") + baseName(*saved)); } else toast(whyText(error), true); });
     }
@@ -624,7 +622,8 @@ void App::openVault(TransferPtr t, const string& password) {
             if (error == "badKey" || error == "oldKey") { t->keyText.clear(); toast(L("This is not the private key of this file", "Questa non è la chiave privata di questo file"), true); return; }
             if (!error.empty()) { t->badPassword = error == "unlock"; if (!t->badPassword) toast(error == "expired" ? L("This .vault has expired", "Questo .vault è scaduto") : whyText(error), true); sound("bad"); return; }
             string path = t->into + "/" + freeName(t->into, o->name);
-            if (rename(to.c_str(), path.c_str()) != 0) { unlink(to.c_str()); toast(whyText("write"), true); return; }
+            if (!moveTo(to, path)) { removeFile(to); toast(whyText("write"), true); return; }
+            markReceived(path);
             Item x;
             x.path = baseName(path);
             x.from = path;
@@ -642,7 +641,7 @@ void App::openVault(TransferPtr t, const string& password) {
 
 void App::keyChosen(const Json& m) {
     string text = str(m, "text"), to = str(m, "to"), what = str(m, "what");
-    if (text.empty()) try { text = readFile(str(m, "path"), 60000); } catch (const Error&) { toast(L("The file cannot be read", "Il file non si legge"), true); return; }
+    if (text.empty()) try { text = readFile(slashes(str(m, "path")), 60000); } catch (const Error&) { toast(L("The file cannot be read", "Il file non si legge"), true); return; }
     if (what == "publicKey") {
         try { setPref("key", PublicKey::read(trim(text)).text()); toast(L("Key loaded", "Chiave caricata")); net->tell(); if (!sheets.empty() && sheets[0]->id == "settings") { close(sheets[0]); settings(); } }
         catch (const Error& e) {
@@ -831,7 +830,7 @@ void App::settings() {
     p.push_back(toggle("sound", pref("sound", true), "volume-high", L("Sounds", "Suoni"), L("Short, made by the app", "Brevi, creati dall’app")));
     p.push_back(toggle("bell", pref("bell", true), "bell", L("Notifications", "Notifiche"), L("When the window is not in front", "Quando la finestra non è in primo piano")));
     p.push_back({{"k", "title"}, {"v", L("Where the files go", "Dove vanno i file")}});
-    p.push_back(words(folder(), "hint", "folder-open"));
+    p.push_back(words(shown(folder()), "hint", "folder-open"));
     if (setup.canChooseFolder) p.push_back(row({button("folder", L("Choose another folder", "Scegli un’altra cartella"), "folder-open")}));
     p.push_back({{"k", "title"}, {"v", L("Your Simple Vault public key", "La tua chiave pubblica di Vault Semplice")}});
     p.push_back(words(L("If you load it, the post-quantum .vault files sent to you are closed with your own key and open only with your private key, in all the Simple Vault apps.",
@@ -902,7 +901,7 @@ void App::run(const Json& m) {
         if (on) { Json x = m; if (!x.contains("values")) x["values"] = Json::object(); on(str(m, "act"), x); }
     } else if (what == "destination") {
         for (auto& t : transfers->list) if (std::to_string(t->number) == str(m, "to")) { auto o = offers.find(t->number); if (o != offers.end()) if (auto s = o->second.lock()) { auto on = s->on; on("destination", m); return; } }
-    } else if (what == "home") { if (!str(m, "path").empty()) { setPref("folder", str(m, "path")); if (!sheets.empty() && sheets[0]->id == "settings") { close(sheets[0]); settings(); } } }
+    } else if (what == "home") { if (!str(m, "path").empty()) { setPref("folder", slashes(str(m, "path"))); if (!sheets.empty() && sheets[0]->id == "settings") { close(sheets[0]); settings(); } } }
     else if (what == "key") keyChosen(m);
     else if (what == "visible") { visible = yes(m, "on"); if (visible) net->wake(); }
     else if (what == "wake") net->wake();

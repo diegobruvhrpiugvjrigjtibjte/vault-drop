@@ -114,6 +114,17 @@ int64_t wallMs() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
 }
 
+tm utcNow() {
+    time_t now = time(nullptr);
+    tm d{};
+#ifdef _WIN32
+    gmtime_s(&d, &now);
+#else
+    gmtime_r(&now, &d);
+#endif
+    return d;
+}
+
 // ---------------------------------------------------------------------------------------------- loop
 
 Loop::Loop() : thread([this] { run(); }) {}

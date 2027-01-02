@@ -1,0 +1,45 @@
+# Builds and tries the app for Windows: x64 and ARM64, each on its own machine.
+name: Windows
+
+on:
+  push:
+    branches: ["main", "windows"]
+    paths: ["apps/core/**", "apps/windows/**", "apps/tests/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VERSION: "1.1.0"
+
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, arch: x64 }
+          - { os: windows-11-arm, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: libs
+        with: { path: work/libs, key: "libs-windows-${{ matrix.arch }}-${{ hashFiles('apps/windows/build-core.ps1') }}" }
+      - shell: pwsh
+        run: ./apps/windows/build-core.ps1 -Arch ${{ matrix.arch }} -Version $env:VERSION -Libs work/libs -Out work/out
+      - if: always() && steps.libs.outputs.cache-hit != 'true' && hashFiles('work/libs/openssl-*/lib/libssl.lib') != ''
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with: { path: work/libs, key: "libs-windows-${{ matrix.arch }}-${{ hashFiles('apps/windows/build-core.ps1') }}" }
+      - name: Test programs
+        shell: pwsh
+        run: |
+          git clone -q --depth 1 https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice work/samples
+          & work/out/core-${{ matrix.arch }}/core-test.exe work/t work/samples/tests/vectors
+          if ($LASTEXITCODE) { exit 1 }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: "core-${{ matrix.arch }}", path: "work/out/core-${{ matrix.arch }}/VaultDropCore.dll\nwork/out/core-${{ matrix.arch }}/drop-peer.exe", if-no-files-found: error }

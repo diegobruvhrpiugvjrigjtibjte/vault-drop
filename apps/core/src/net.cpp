@@ -273,9 +273,7 @@ void Net::near(bool on) {
  *  address is not the same (IPv4 and IPv6, a VPN). The place changes every day. */
 void Net::meetings() {
     std::set<string> want;
-    time_t now = time(nullptr);
-    tm utc{};
-    gmtime_r(&now, &utc);
+    tm utc = utcNow();
     char day[16];
     strftime(day, sizeof day, "%Y-%m-%d", &utc);
     if (nearDoor) for (const SecretPtr& s : trusted()) if (want.size() < 6) want.insert("pair-" + hex(hmacSha256(s->key, bytesOf(string("vault-drop meeting ") + day))).substr(0, 32));

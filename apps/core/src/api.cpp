@@ -16,13 +16,15 @@ struct VaultDrop {
 extern "C" {
 
 VaultDrop* vd_start(const char* setup, vd_event event, void* context, vd_normalize nfc) {
+#ifndef _WIN32
     signal(SIGPIPE, SIG_IGN);  // writing on a line that has just dropped is an error to handle, not a reason to close the app
+#endif
     try {
         Json j = Json::parse(setup);
         Setup s;
-        s.data = j.at("data").get<string>();
-        s.cache = j.at("cache").get<string>();
-        s.downloads = j.at("downloads").get<string>();
+        s.data = slashes(j.at("data").get<string>());
+        s.cache = slashes(j.at("cache").get<string>());
+        s.downloads = slashes(j.at("downloads").get<string>());
         s.kind = j.value("kind", s.kind);
         s.server = j.value("server", s.server);
         s.origin = j.value("origin", s.origin);

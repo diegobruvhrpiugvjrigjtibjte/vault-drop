@@ -1,5 +1,11 @@
 #include "crypto.h"
 
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
+
 #include <openssl/core_names.h>
 #include <openssl/crypto.h>
 #include <openssl/evp.h>
@@ -8,7 +14,25 @@
 
 namespace drop {
 
+#ifdef _WIN32
+std::function<string(const string&)> normalize = [](const string& s) {
+    int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), nullptr, 0);
+    if (n <= 0) return s;
+    std::wstring w(size_t(n), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), &w[0], n);
+    int m = NormalizeString(NormalizationC, w.data(), n, nullptr, 0);
+    if (m <= 0) return s;
+    std::wstring c(size_t(m), L'\0');
+    m = NormalizeString(NormalizationC, w.data(), n, &c[0], m);
+    if (m <= 0) return s;
+    int k = WideCharToMultiByte(CP_UTF8, 0, c.data(), m, nullptr, 0, nullptr, nullptr);
+    string out(size_t(std::max(0, k)), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, c.data(), m, &out[0], k, nullptr, nullptr);
+    return out.empty() ? s : out;
+};
+#else
 std::function<string(const string&)> normalize = [](const string& s) { return s; };
+#endif
 
 std::vector<string> passwordForms(const string& password) {
     string a = normalize(password), b = normalize(trim(a));

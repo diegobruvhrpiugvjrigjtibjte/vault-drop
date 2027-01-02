@@ -1,9 +1,15 @@
 #include "files.h"
 
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#else
 #include <dirent.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
 
 #include <algorithm>
 #include <cerrno>
@@ -19,12 +25,203 @@ static void put32(Bytes& b, uint32_t v) { put16(b, v); put16(b, v >> 16); }
 
 // -------------------------------------------------------------------------------- reading and writing
 
-Reader::~Reader() { if (fd >= 0) ::close(fd); }
+#ifdef _WIN32
+// Inside the core every path is UTF-8 with "/": only here it becomes what Windows expects.
+
+static std::wstring wide(const string& path) {
+    string p = replaceAll(path, "/", "\\");
+    if (p.size() == 2 && p[1] == ':') p += '\\';
+    int n = MultiByteToWideChar(CP_UTF8, 0, p.data(), int(p.size()), nullptr, 0);
+    std::wstring w(size_t(n), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, p.data(), int(p.size()), &w[0], n);
+    if (w.size() < 240 || w.compare(0, 4, L"\\\\?\\") == 0) return w;
+    return w.compare(0, 2, L"\\\\") == 0 ? L"\\\\?\\UNC\\" + w.substr(2) : L"\\\\?\\" + w;  // longer than 260 characters
+}
+static string narrow(const wchar_t* w) {
+    int n = WideCharToMultiByte(CP_UTF8, 0, w, -1, nullptr, 0, nullptr, nullptr);
+    string s(size_t(std::max(1, n)), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, w, -1, &s[0], n, nullptr, nullptr);
+    s.pop_back();
+    return s;
+}
+string slashes(const string& path) { return replaceAll(path, "\\", "/"); }
+string shown(const string& path) { return replaceAll(path, "/", "\\"); }
+
+static Error writeError() { DWORD e = GetLastError(); return Error(e == ERROR_DISK_FULL || e == ERROR_HANDLE_DISK_FULL || e == ERROR_DISK_QUOTA_EXCEEDED ? "space" : "write"); }
+constexpr DWORD SHARE = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;  // a file that is being read can change name, as on the other systems
+
+Reader::~Reader() { CloseHandle(file); }
+size_t Reader::read(uint64_t at, uint8_t* out, size_t n) {
+    size_t got = 0;
+    while (got < n) {
+        OVERLAPPED where{};
+        where.Offset = DWORD(at + got);
+        where.OffsetHigh = DWORD((at + got) >> 32);
+        DWORD k = 0;
+        if (!ReadFile(file, out + got, DWORD(std::min<size_t>(n - got, 1 << 30)), &k, &where)) {
+            if (GetLastError() == ERROR_HANDLE_EOF) break;
+            throw Error("read");
+        }
+        if (k == 0) break;
+        got += k;
+    }
+    return got;
+}
+uint64_t Reader::size() {
+    LARGE_INTEGER n;
+    if (!GetFileSizeEx(file, &n)) throw Error("read");
+    return uint64_t(n.QuadPart);
+}
+std::shared_ptr<Reader> Item::open() const {
+    HANDLE f = CreateFileW(wide(from).c_str(), GENERIC_READ, SHARE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) throw Error("read");
+    return std::make_shared<Reader>(f);
+}
+
+Writer::Writer(const string& path) : file(CreateFileW(wide(path).c_str(), GENERIC_WRITE, SHARE, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr)) {
+    if (file == INVALID_HANDLE_VALUE) { file = nullptr; throw writeError(); }
+}
+Writer::~Writer() { if (file) CloseHandle(file); }
+void Writer::write(const uint8_t* data, size_t n) {
+    while (n) {
+        DWORD k = 0;
+        if (!WriteFile(file, data, DWORD(std::min<size_t>(n, 1 << 30)), &k, nullptr) || !k) throw writeError();
+        data += k;
+        n -= k;
+    }
+}
+void Writer::close() {
+    HANDLE f = file;
+    file = nullptr;
+    if (f && !CloseHandle(f)) throw writeError();
+}
+
+/** A link to somewhere else. The files that OneDrive keeps online are marked in a similar way, and they are files like the others. */
+static bool isLinkTag(DWORD attributes, DWORD tag) { return (attributes & FILE_ATTRIBUTE_REPARSE_POINT) && IsReparseTagNameSurrogate(tag); }
+
+bool exists(const string& path) { return GetFileAttributesW(wide(path).c_str()) != INVALID_FILE_ATTRIBUTES; }
+bool isFolder(const string& path) { DWORD a = GetFileAttributesW(wide(path).c_str()); return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY); }
+
+void makeFolder(const string& path) {
+    size_t from = 1;
+    if (startsWith(path, "//")) { from = path.find('/', 2); from = from == string::npos ? path.size() : path.find('/', from + 1); if (from == string::npos) from = path.size(); else from++; }  // //server/share
+    else if (path.size() > 2 && path[1] == ':') from = 3;
+    for (size_t at = from; at <= path.size(); at++)
+        if (at == path.size() || path[at] == '/') {
+            string part = path.substr(0, at);
+            if (CreateDirectoryW(wide(part).c_str(), nullptr)) { if (baseName(part)[0] == '.') SetFileAttributesW(wide(part).c_str(), FILE_ATTRIBUTE_HIDDEN); }
+            else if (!isFolder(part)) throw writeError();
+        }
+    if (!isFolder(path)) throw Error("write");
+}
+
+/** The antivirus looks at a new file for a moment, and in that moment it cannot be moved: it is worth trying again. */
+template <class F> static bool insist(F job) {
+    for (int k = 0;; k++) {
+        if (job()) return true;
+        DWORD e = GetLastError();
+        if (k == 20 || (e != ERROR_ACCESS_DENIED && e != ERROR_SHARING_VIOLATION && e != ERROR_LOCK_VIOLATION)) return false;
+        Sleep(DWORD(10 * std::min(k + 1, 10)));
+    }
+}
+bool moveTo(const string& from, const string& to) {
+    std::wstring a = wide(from), b = wide(to);
+    return insist([&] { return MoveFileExW(a.c_str(), b.c_str(), MOVEFILE_REPLACE_EXISTING) != 0; });
+}
+void removeFile(const string& path) {
+    std::wstring w = wide(path);
+    if (GetFileAttributesW(w.c_str()) == INVALID_FILE_ATTRIBUTES) return;
+    insist([&] { return DeleteFileW(w.c_str()) != 0; });
+}
+
+/** What browsers write next to a file that came from another device: programs are then checked by Windows before they start. */
+void markReceived(const string& path) {
+    HANDLE f = CreateFileW((wide(path) + L":Zone.Identifier").c_str(), GENERIC_WRITE, SHARE, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return;  // a disk that does not have it, for example a USB stick
+    static const char zone[] = "[ZoneTransfer]\r\nZoneId=3\r\n";
+    DWORD k = 0;
+    WriteFile(f, zone, sizeof zone - 1, &k, nullptr);
+    CloseHandle(f);
+}
+
+template <class F> static bool eachIn(const string& path, F job) {
+    WIN32_FIND_DATAW d;
+    HANDLE h = FindFirstFileW(wide(path + "/*").c_str(), &d);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    std::vector<WIN32_FIND_DATAW> all;
+    do if (wcscmp(d.cFileName, L".") && wcscmp(d.cFileName, L"..")) all.push_back(d); while (FindNextFileW(h, &d));
+    FindClose(h);
+    for (const WIN32_FIND_DATAW& x : all) job(narrow(x.cFileName), x);
+    return true;
+}
+
+/** Only used on folders made by this program. Links are removed, never followed. */
+void removeAll(const string& path) {
+    if (path.size() < 4) return;
+    std::wstring w = wide(path);
+    DWORD a = GetFileAttributesW(w.c_str());
+    if (a == INVALID_FILE_ATTRIBUTES) return;
+    if (a & FILE_ATTRIBUTE_DIRECTORY) {
+        if (!(a & FILE_ATTRIBUTE_REPARSE_POINT)) eachIn(path, [&](const string& n, const WIN32_FIND_DATAW&) { removeAll(path + "/" + n); });
+        insist([&] { return RemoveDirectoryW(w.c_str()) != 0; });
+    } else removeFile(path);
+}
+
+void writeFile(const string& path, const string& text) {
+    string next = path + ".new";
+    removeFile(next);
+    Writer w(next);
+    w.write(reinterpret_cast<const uint8_t*>(text.data()), text.size());
+    w.close();
+    if (!moveTo(next, path)) throw Error("write");
+}
+
+static void walkInto(const string& path, const string& as, Items& out, int deep) {
+    if (out.size() > 20000 || deep > 40) return;
+    std::vector<std::pair<string, WIN32_FIND_DATAW>> all;
+    eachIn(path, [&](const string& n, const WIN32_FIND_DATAW& d) { all.emplace_back(n, d); });
+    std::sort(all.begin(), all.end(), [](auto& a, auto& b) { return a.first < b.first; });
+    for (auto& x : all) {
+        const WIN32_FIND_DATAW& d = x.second;
+        string n = x.first, low = lower(n);
+        if (isLinkTag(d.dwFileAttributes, d.dwReserved0)) continue;  // a link could lead back here, or to a file nobody chose
+        if (low == "thumbs.db" || low == "desktop.ini" || n == ".DS_Store") continue;
+        if (d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) { walkInto(path + "/" + n, as + "/" + n, out, deep + 1); continue; }
+        Item it;
+        it.path = as + "/" + n;
+        it.from = path + "/" + n;
+        it.type = typeOf(n);
+        it.size = uint64_t(d.nFileSizeHigh) << 32 | d.nFileSizeLow;
+        it.time = int64_t((uint64_t(d.ftLastWriteTime.dwHighDateTime) << 32 | d.ftLastWriteTime.dwLowDateTime) / 10000000) - 11644473600;
+        out.push_back(it);
+    }
+}
+void walk(const string& path, Items& out) {
+    string p = slashes(path);
+    while (p.size() > 1 && p.back() == '/') p.pop_back();
+    HANDLE h = CreateFileW(wide(p).c_str(), FILE_READ_ATTRIBUTES, SHARE, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+    BY_HANDLE_FILE_INFORMATION d;
+    if (h == INVALID_HANDLE_VALUE) return;
+    bool read = GetFileInformationByHandle(h, &d) != 0;
+    CloseHandle(h);
+    if (!read) return;
+    if (d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) { walkInto(p, replaceAll(baseName(p), ":", ""), out, 1); return; }
+    Item it;
+    it.path = baseName(p);
+    it.from = p;
+    it.type = typeOf(p);
+    it.size = uint64_t(d.nFileSizeHigh) << 32 | d.nFileSizeLow;
+    it.time = int64_t((uint64_t(d.ftLastWriteTime.dwHighDateTime) << 32 | d.ftLastWriteTime.dwLowDateTime) / 10000000) - 11644473600;
+    out.push_back(it);
+}
+
+#else
+Reader::~Reader() { if (file >= 0) ::close(file); }
 
 size_t Reader::read(uint64_t at, uint8_t* out, size_t n) {
     size_t got = 0;
     while (got < n) {
-        ssize_t k = ::pread(fd, out + got, n - got, off_t(at + got));
+        ssize_t k = ::pread(file, out + got, n - got, off_t(at + got));
         if (k < 0 && errno == EINTR) continue;
         if (k < 0) throw Error("read");
         if (k == 0) break;
@@ -34,25 +231,25 @@ size_t Reader::read(uint64_t at, uint8_t* out, size_t n) {
 }
 uint64_t Reader::size() {
     struct stat s;
-    if (fstat(fd, &s) != 0) throw Error("read");
+    if (fstat(file, &s) != 0) throw Error("read");
     return uint64_t(s.st_size);
 }
 
 std::shared_ptr<Reader> Item::open() const {
-    int fd = startsWith(from, "content://") ? (openUri ? openUri(from) : -1) : ::open(from.c_str(), O_RDONLY | O_CLOEXEC);
-    if (fd < 0) throw Error("read");
-    return std::make_shared<Reader>(fd);
+    int file = startsWith(from, "content://") ? (openUri ? openUri(from) : -1) : ::open(from.c_str(), O_RDONLY | O_CLOEXEC);
+    if (file < 0) throw Error("read");
+    return std::make_shared<Reader>(file);
 }
 
 static Error writeError() { return Error(errno == ENOSPC || errno == EDQUOT ? "space" : "write"); }
 
-Writer::Writer(const string& path) : fd(::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644)) {
-    if (fd < 0) throw writeError();
+Writer::Writer(const string& path) : file(::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644)) {
+    if (file < 0) throw writeError();
 }
-Writer::~Writer() { if (fd >= 0) ::close(fd); }
+Writer::~Writer() { if (file >= 0) ::close(file); }
 void Writer::write(const uint8_t* data, size_t n) {
     while (n) {
-        ssize_t k = ::write(fd, data, n);
+        ssize_t k = ::write(file, data, n);
         if (k < 0 && errno == EINTR) continue;
         if (k <= 0) throw writeError();
         data += k;
@@ -60,8 +257,8 @@ void Writer::write(const uint8_t* data, size_t n) {
     }
 }
 void Writer::close() {
-    int f = fd;
-    fd = -1;
+    int f = file;
+    file = -1;
     if (f >= 0 && ::close(f) != 0) throw writeError();
 }
 
@@ -77,6 +274,12 @@ void makeFolder(const string& path) {
     if (!isFolder(path)) throw Error("write");
 }
 
+string slashes(const string& path) { return path; }
+string shown(const string& path) { return path; }
+bool moveTo(const string& from, const string& to) { return ::rename(from.c_str(), to.c_str()) == 0; }
+void removeFile(const string& path) { ::unlink(path.c_str()); }
+void markReceived(const string&) {}
+
 /** Only used on folders made by this program. Links are removed, never followed. */
 void removeAll(const string& path) {
     struct stat s;
@@ -89,8 +292,48 @@ void removeAll(const string& path) {
             for (const string& n : names) if (n != "." && n != "..") removeAll(path + "/" + n);
         }
         rmdir(path.c_str());
-    } else unlink(path.c_str());
+    } else ::unlink(path.c_str());
 }
+
+void writeFile(const string& path, const string& text) {
+    string next = path + ".new";
+    int file = ::open(next.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0600);
+    if (file < 0) throw writeError();
+    bool ok = ::write(file, text.data(), text.size()) == ssize_t(text.size());
+    ok = ::close(file) == 0 && ok;
+    if (!ok || !moveTo(next, path)) throw Error("write");
+}
+
+static void walkInto(const string& path, const string& as, Items& out, int deep) {
+    struct stat s;
+    if (out.size() > 20000 || deep > 40 || stat(path.c_str(), &s) != 0) return;
+    struct stat l;
+    if (deep > 0 && lstat(path.c_str(), &l) == 0 && S_ISLNK(l.st_mode)) return;  // a link could lead back here, or to a file nobody chose
+    if (S_ISDIR(s.st_mode)) {
+        DIR* d = opendir(path.c_str());
+        if (!d) return;
+        std::vector<string> names;
+        while (dirent* e = readdir(d)) names.push_back(e->d_name);
+        closedir(d);
+        std::sort(names.begin(), names.end());
+        for (const string& n : names) if (n != "." && n != ".." && n != ".DS_Store" && n != "Thumbs.db" && n != "desktop.ini") walkInto(path + "/" + n, as + "/" + n, out, deep + 1);
+    } else if (S_ISREG(s.st_mode)) {
+        Item it;
+        it.path = as;
+        it.from = path;
+        it.type = typeOf(as);
+        it.size = uint64_t(s.st_size);
+        it.time = s.st_mtime;
+        out.push_back(it);
+    }
+}
+void walk(const string& path, Items& out) {
+    string p = path;
+    while (p.size() > 1 && p.back() == '/') p.pop_back();
+    walkInto(p, baseName(p), out, 0);
+}
+
+#endif
 
 static std::pair<string, string> stem(const string& name) {
     size_t dot = name.rfind('.');
@@ -101,15 +344,6 @@ string freeName(const string& folder, const string& name) {
     string free = name;
     for (int k = 2; exists(folder + "/" + free); k++) free = stem(name).first + " (" + std::to_string(k) + ")" + stem(name).second;
     return free;
-}
-
-void writeFile(const string& path, const string& text) {
-    string next = path + ".new";
-    int fd = ::open(next.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0600);
-    if (fd < 0) throw writeError();
-    bool ok = ::write(fd, text.data(), text.size()) == ssize_t(text.size());
-    ok = ::close(fd) == 0 && ok;
-    if (!ok || rename(next.c_str(), path.c_str()) != 0) throw Error("write");
 }
 
 string readFile(const string& path, size_t max) {
@@ -196,35 +430,6 @@ string typeOf(const string& name) {
 }
 bool isPhoto(const Item& x) { return x.type == "image/jpeg" || x.type == "image/png" || x.type == "image/webp"; }
 
-static void walkInto(const string& path, const string& as, Items& out, int deep) {
-    struct stat s;
-    if (out.size() > 20000 || deep > 40 || stat(path.c_str(), &s) != 0) return;
-    struct stat l;
-    if (deep > 0 && lstat(path.c_str(), &l) == 0 && S_ISLNK(l.st_mode)) return;  // a link could lead back here, or to a file nobody chose
-    if (S_ISDIR(s.st_mode)) {
-        DIR* d = opendir(path.c_str());
-        if (!d) return;
-        std::vector<string> names;
-        while (dirent* e = readdir(d)) names.push_back(e->d_name);
-        closedir(d);
-        std::sort(names.begin(), names.end());
-        for (const string& n : names) if (n != "." && n != ".." && n != ".DS_Store" && n != "Thumbs.db" && n != "desktop.ini") walkInto(path + "/" + n, as + "/" + n, out, deep + 1);
-    } else if (S_ISREG(s.st_mode)) {
-        Item it;
-        it.path = as;
-        it.from = path;
-        it.type = typeOf(as);
-        it.size = uint64_t(s.st_size);
-        it.time = s.st_mtime;
-        out.push_back(it);
-    }
-}
-void walk(const string& path, Items& out) {
-    string p = path;
-    while (p.size() > 1 && p.back() == '/') p.pop_back();
-    walkInto(p, baseName(p), out, 0);
-}
-
 // ------------------------------------------------------------------------------------------------ zip
 
 static uint32_t crc32(const uint8_t* b, size_t n, uint32_t c) {
@@ -263,7 +468,11 @@ void zip(const Items& items, const Sink& out, const Tell& tell) {
         pour(x, [&](const uint8_t* b, size_t n) { crc = crc32(b, n, crc); done += n; if (tell) tell(double(done) / double(all)); });
         time_t when = x.time ? time_t(x.time) : time(nullptr);
         tm d{};
+#ifdef _WIN32
+        localtime_s(&d, &when);
+#else
         localtime_r(&when, &d);
+#endif
         uint32_t clock = uint32_t(d.tm_hour << 11 | d.tm_min << 5 | d.tm_sec >> 1), day = uint32_t((std::max(80, d.tm_year) - 80) << 9 | (d.tm_mon + 1) << 5 | d.tm_mday);
         auto head = [&](Bytes& b, bool central) {
             put32(b, central ? 0x02014b50 : 0x04034b50);
@@ -382,14 +591,13 @@ constexpr size_t PW_HEAD = 42, PQ_HEAD = 8 + KEM_CAPSULE + 32 + 32;
 
 static uint64_t padme(uint64_t n) {
     if (n < 2) return n;
-    int e = 63 - __builtin_clzll(n), s = 32 - __builtin_clz(unsigned(e)), last = e - s;
+    auto top = [](uint64_t v) { int k = -1; for (; v; v >>= 1) k++; return k; };  // place of the highest bit
+    int e = top(n), s = top(uint64_t(e)) + 1, last = e - s;
     return last <= 0 ? n : ((n + (1ull << last) - 1) >> last) << last;
 }
 
 static string nowText() {
-    time_t t = time(nullptr);
-    tm d{};
-    gmtime_r(&t, &d);
+    tm d = utcNow();
     char out[40];
     strftime(out, sizeof out, "%Y-%m-%dT%H:%M:%S.000Z", &d);
     return out;
@@ -433,7 +641,7 @@ static void sealPayload(Writer& w, Gcm& g, const Json& meta, const Content& c) {
 
 /** When something goes wrong nothing stays on the disk. */
 template <class F> static void writing(const string& to, F job) {
-    try { Writer w(to); job(w); w.close(); } catch (...) { unlink(to.c_str()); throw; }
+    try { Writer w(to); job(w); w.close(); } catch (...) { removeFile(to); throw; }
 }
 
 void sealWithPassword(const string& to, const Content& c, const string& password) {

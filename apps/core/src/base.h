@@ -3,6 +3,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <ctime>
 #include <deque>
 #include <functional>
 #include <map>
@@ -54,6 +55,7 @@ string dump(const Json& j);
 
 double nowMs();      // does not go back: for speeds and waits
 int64_t wallMs();    // the time of the clock
+tm utcNow();
 
 /** One thread on which the whole core runs, in order. */
 class Loop {
