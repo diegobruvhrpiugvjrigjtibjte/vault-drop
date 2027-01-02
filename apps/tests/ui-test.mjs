@@ -52,6 +52,6 @@ try {
   await A.press('top.settings'); await A.sheet('settings'); await A.write('sheet.name', 'Anna Rossi'); await A.shot('11-settings'); await A.press('sheet.vaultOnly'); await A.press('sheet.vaultOnly'); await A.press('sheet.close');
   C = new Device('Studio', run(process.env.PEER), wide, () => ({}), 4); C.send({ do: 'link', link }); await A.until('two', (x) => /^2 /.test(x.status.text)); A.send({ do: 'sheet', id: 0, act: '' });
   await A.press('top.settings'); s = await A.sheet('settings'); A.send({ do: 'sheet', id: s.id, act: 'theme', value: 'dark' }); await A.until('dark', (x) => x.theme === 'dark'); A.send({ do: 'sheet', id: s.id, act: 'language', value: 'it' }); await A.until('italian', (x) => x.lang === 'it'); await sleep(300); await A.shot('12-dark-settings'); await A.press('sheet.close');
-  A.send({ do: 'add', paths: [file, path.join(src, 'Vacanza')] }); await A.until('tray', (x) => x.tray); await sleep(1500); await A.shot('13-dark'); await A.say({ size: [680, 600] }, 'sized'); await A.shot('14-narrow');
+  A.send({ do: 'add', paths: [file, path.join(src, 'Vacanza')] }); await A.until('tray', (x) => x.tray); await sleep(1500); await A.shot('13-dark'); await A.say({ size: [760, 600] }, 'sized'); await A.shot('14-narrow');
 } catch (e) { ok(e.message, false); try { await A.shot('wrong'); } catch { /* closed */ } }
 await stop();
