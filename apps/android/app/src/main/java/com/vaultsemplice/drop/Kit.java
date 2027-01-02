@@ -25,7 +25,6 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.Switch;
 import android.widget.TextView;
 
 import java.util.HashMap;
@@ -161,8 +160,10 @@ final class Kit {
         int ink = primary ? Color.WHITE : danger ? t.bad : plain ? t.accent : t.text;
         Box b = line(8);
         b.setGravity(Gravity.CENTER);
-        if (!icon.isEmpty()) b.add(new Mark(icon, primary ? Color.WHITE : danger ? t.bad : tone.equals("icon") ? t.muted : t.accent, 17), at(WRAP, WRAP, 0));
+        boolean after = icon.equals("chevron-down");
+        if (!icon.isEmpty() && !after) b.add(new Mark(icon, primary ? Color.WHITE : danger ? t.bad : tone.equals("icon") ? t.muted : t.accent, 17), at(WRAP, WRAP, 0));
         if (!only) { TextView w = text(label, plain ? 13.5f : 14.5f, ink, MEDIUM); w.setGravity(Gravity.CENTER_VERTICAL); b.add(w, at(WRAP, WRAP, 0)); }
+        if (after) b.add(new Mark(icon, t.muted, 13), at(WRAP, WRAP, 0));
         b.setBackground(press(shape(bare ? Color.TRANSPARENT : primary ? Theme.BLUE : t.panel, bare || primary ? 0 : t.strong, 10), primary ? Color.WHITE : t.accent, 10));
         b.setMinimumHeight(dp(plain ? 36 : 44));
         b.setMinimumWidth(dp(tone.equals("icon") ? 40 : plain ? 0 : 46));
@@ -220,27 +221,34 @@ final class Kit {
         f.addView(eye, new FrameLayout.LayoutParams(dp(44), FILL, Gravity.END | Gravity.CENTER_VERTICAL));
         return f;
     }
-    Switch toggle(String id, boolean on, String label, Consumer<Boolean> change) {
-        Switch s = new Switch(c);
-        s.setChecked(on);
-        s.setContentDescription(label);
-        int[][] when = {{android.R.attr.state_checked}, {}};
-        s.setThumbTintList(ColorStateList.valueOf(Color.WHITE));
-        s.setThumbTintMode(android.graphics.PorterDuff.Mode.SRC_IN);
-        GradientDrawable track = shape(Color.WHITE, 0, 13), thumb = shape(Color.WHITE, 0, 13);
-        track.setSize(dp(46), dp(26));
-        thumb.setSize(dp(26), dp(26));
-        thumb.setStroke(dp(3), Color.TRANSPARENT);
-        s.setTrackDrawable(track);
-        s.setThumbDrawable(new android.graphics.drawable.InsetDrawable(shapeOval(), dp(3)));
-        s.setTrackTintList(new ColorStateList(when, new int[]{0xff0f7b4f, Theme.now.strong}));
-        s.setMinHeight(dp(44));
-        s.setSwitchMinWidth(dp(46));
-        s.setShowText(false);
-        s.setBackground(null);
-        s.setOnCheckedChangeListener((v, now) -> change.accept(now));
-        named.put(id, s);
-        return s;
+    /** The switch of the website: a pill with a white circle. */
+    final class Toggle extends View implements android.widget.Checkable {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Consumer<Boolean> change;
+        private boolean on;
+        private float at;
+        Toggle(boolean on, String label, Consumer<Boolean> change) {
+            super(c);
+            this.on = on;
+            this.change = change;
+            at = on ? 1 : 0;
+            setContentDescription(label);
+            setFocusable(true);
+            setOnClickListener(v -> toggle());
+            setForeground(new RippleDrawable(ColorStateList.valueOf(0x281f5eff), null, shape(Color.WHITE, 0, 22)));
+        }
+        @Override public void setChecked(boolean now) { if (now == on) return; on = now; android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(at, on ? 1 : 0).setDuration(140); a.addUpdateListener(x -> { at = (float) x.getAnimatedValue(); invalidate(); }); a.start(); change.accept(on); }
+        @Override public boolean isChecked() { return on; }
+        @Override public void toggle() { setChecked(!on); }
+        @Override protected void onMeasure(int w, int h) { setMeasuredDimension(dp(48), dp(44)); }
+        @Override protected void onDraw(Canvas k) {
+            float w = dp(46), h = dp(26), x = (getWidth() - w) / 2, y = (getHeight() - h) / 2, r = h / 2;
+            p.setColor(on ? 0xff0f7b4f : Theme.now.strong);
+            k.drawRoundRect(x, y, x + w, y + h, r, r, p);
+            p.setColor(Color.WHITE);
+            k.drawCircle(x + r + (w - h) * at, y + r, r - dp(3), p);
+        }
+        @Override public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo n) { super.onInitializeAccessibilityNodeInfo(n); n.setClassName("android.widget.Switch"); n.setCheckable(true); n.setChecked(on); }
     }
-    private Drawable shapeOval() { GradientDrawable g = new GradientDrawable(); g.setShape(GradientDrawable.OVAL); g.setColor(Color.WHITE); g.setSize(dp(20), dp(20)); return g; }
+    Toggle toggle(String id, boolean on, String label, Consumer<Boolean> change) { Toggle t = new Toggle(on, label, change); named.put(id, t); return t; }
 }

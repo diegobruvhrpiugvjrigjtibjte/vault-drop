@@ -6,7 +6,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; VERSION="$1"; mkdir -p "$2" "$3"; DEPS="$
 case "$(uname -m)" in x86_64) SSL=linux-x86_64; DEB=amd64; TAR=x64 ;; aarch64) SSL=linux-aarch64; DEB=arm64; TAR=arm64 ;; *) echo "unknown machine" >&2; exit 1 ;; esac
 bash "$HERE/../core/deps.sh" $SSL "$DEPS"
 cmake -S "$HERE" -B "$OUT/build" -DDEPS="$DEPS" -DOPENSSL_TARGET=$SSL -DVERSION_NAME="$VERSION" > "$OUT/cmake.log"
-cmake --build "$OUT/build" --parallel > "$OUT/build.log" 2>&1 || { grep -E 'error|Error' -A4 "$OUT/build.log" | head -80; exit 1; }
+cmake --build "$OUT/build" --parallel 4 > "$OUT/build.log" 2>&1 || { grep -E 'error|Error' -A4 "$OUT/build.log" | head -80; exit 1; }
 grep 'warning:' "$OUT/build.log" | grep apps/ | sort -u | head -20 || true
 strip -o "$OUT/vault-drop" "$OUT/build/vault-drop"
 

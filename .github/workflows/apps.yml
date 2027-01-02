@@ -70,9 +70,10 @@ jobs:
       - name: Test programs
         run: |
           cmake -S apps/core -B work/tests -DDEPS="$PWD/work/libs" -DOPENSSL_TARGET=darwin64-${{ matrix.arch }}-cc > /dev/null
-          cmake --build work/tests --parallel > work/tests.log 2>&1 || { tail -30 work/tests.log; exit 1; }
+          cmake --build work/tests --parallel 4 > work/tests.log 2>&1 || { tail -30 work/tests.log; exit 1; }
           git clone -q --depth 1 https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice work/samples
-          work/tests/core-test work/t work/samples/tests/vectors
+          work/tests/core-test work/t work/samples/tests/vectors & P=$!
+          (sleep 100; sample $P 3 -mayDie | head -80; kill -9 $P) & wait $P
       - name: Open the disk image and press every button
         run: |
           hdiutil attach -quiet -nobrowse -mountpoint work/disk work/out/*.dmg && cp -R "work/disk/Vault Drop.app" work/ && hdiutil detach -quiet work/disk
@@ -86,3 +87,18 @@ jobs:
       - if: matrix.arch == 'arm64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: macos, path: "work/out/*.dmg" }
+
+  # the package is built here as well, without a signature: the key never leaves the computer of the author
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.1.12297006" "cmake;3.22.1" "platforms;android-36" > /dev/null
+          export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.1.12297006"
+          for t in android-arm64 android-arm android-x86_64; do bash apps/core/deps.sh $t work/libs; done
+      - run: cd apps/android && JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --console=plain -Pdeps="$GITHUB_WORKSPACE/work/libs" :app:assembleRelease
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: android-unsigned, path: apps/android/app/build/outputs/apk/release/*.apk }

@@ -374,8 +374,8 @@ public final class MainActivity extends Activity {
             if (!wide) { Kit.Box.LayoutParams p = Kit.at(Kit.FILL, Math.max(1, k.dp(1)), 0); p.setMargins(-k.dp(18), -k.dp(2), -k.dp(14), 0); panel.addView(edge, p); }
             panel.add(h);
             panelScroll = new ScrollView(this) {
-                // on a phone the cards take at most two fifths of the screen
-                @Override protected void onMeasure(int w, int h) { super.onMeasure(w, wide ? h : MeasureSpec.makeMeasureSpec(Math.max(k.dp(110), root.getHeight() * 2 / 5), MeasureSpec.AT_MOST)); }
+                // on a phone the cards take at most a third of the screen
+                @Override protected void onMeasure(int w, int h) { super.onMeasure(w, wide ? h : MeasureSpec.makeMeasureSpec(Math.max(k.dp(110), root.getHeight() * 3 / 10), MeasureSpec.AT_MOST)); }
             };
             cards = k.column(0);
             panelScroll.addView(cards);
@@ -532,7 +532,7 @@ public final class MainActivity extends Activity {
                     b[0] = k.button("sheet." + pid, shown, "chevron-down", "", () -> {
                         PopupMenu m = new PopupMenu(this, b[0], Gravity.END);
                         for (int i = 0; i < all.size(); i++) m.getMenu().add(0, i, i, all.get(i).optString(1));
-                        m.setOnMenuItemClickListener(x -> { v[0] = all.get(x.getItemId()).optString(0); ((TextView) ((ViewGroup) b[0]).getChildAt(1)).setText(x.getTitle()); if (p.optBoolean("live")) sheetAct(id, pid, "value", v[0]); return true; });
+                        m.setOnMenuItemClickListener(x -> { v[0] = all.get(x.getItemId()).optString(0); ((TextView) ((ViewGroup) b[0]).getChildAt(0)).setText(x.getTitle()); if (p.optBoolean("live")) sheetAct(id, pid, "value", v[0]); return true; });
                         m.show();
                     });
                     b[0].setContentDescription(label + ": " + shown);

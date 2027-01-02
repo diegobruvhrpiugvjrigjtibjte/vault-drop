@@ -8,7 +8,7 @@ BINS=()
 for A in $ARCHS; do
   bash "$HERE/../core/deps.sh" "darwin64-$A-cc" "$DEPS"
   cmake -S "$HERE/../core" -B "$OUT/core-$A" ${GENERATOR:+-G "$GENERATOR"} -DDEPS="$DEPS" -DOPENSSL_TARGET="darwin64-$A-cc" -DCMAKE_OSX_ARCHITECTURES="$A" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DVERSION_NAME="$VERSION" -DCORE_TESTS=OFF > "$OUT/cmake-$A.log"
-  cmake --build "$OUT/core-$A" --parallel > "$OUT/core-$A.log" || { tail -30 "$OUT/core-$A.log"; exit 1; }
+  cmake --build "$OUT/core-$A" --parallel 4 > "$OUT/core-$A.log" || { tail -30 "$OUT/core-$A.log"; exit 1; }
   LIBS=$(find "$OUT/core-$A" -name '*.a')
   swiftc -O -target "$A-apple-macos11.0" -import-objc-header "$HERE/../core/src/api.h" "$HERE"/src/*.swift -o "$OUT/drop-$A" $LIBS \
     "$DEPS/openssl-darwin64-$A-cc/lib/libssl.a" "$DEPS/openssl-darwin64-$A-cc/lib/libcrypto.a" -lc++

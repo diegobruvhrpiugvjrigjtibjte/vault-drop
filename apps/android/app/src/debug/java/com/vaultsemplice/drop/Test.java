@@ -4,7 +4,6 @@ import android.net.LocalServerSocket;
 import android.net.LocalSocket;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.Switch;
 
 import org.json.JSONObject;
 
@@ -47,7 +46,7 @@ final class Test {
         if (m.has("press")) {
             View v = now.k.named.get(m.optString("press"));
             boolean ok = v != null && v.isAttachedToWindow();
-            if (ok) { if (v instanceof Switch) ((Switch) v).toggle(); else v.performClick(); }
+            if (ok) { v.performClick(); }
             said("pressed", m.optString("press"), ok);
         } else if (m.has("write")) {
             View v = now.k.named.get(m.optString("write"));

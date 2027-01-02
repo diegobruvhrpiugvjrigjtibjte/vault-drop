@@ -3,7 +3,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'; import net from 'node:net'; import fs from 'node:fs'; import path from 'node:path'; import readline from 'node:readline';
 const P = 'com.vaultsemplice.drop.test', A = process.env.ADB || 'adb', adb = (...a) => execFileSync(A, a, { maxBuffer: 1e9, stdio: ['ignore', 'pipe', 'ignore'] }), q = (s) => `'${s.replaceAll("'", "'\\''")}'`, sleep = (n) => new Promise((r) => setTimeout(r, n));
 const dir = process.env.VAULT_DROP_DIR, host = (u) => u.replace('127.0.0.1', process.env.HOST || '10.0.2.2'), DOWN = '/sdcard/Download/Vault Drop', say = (o) => process.stdout.write((typeof o === 'string' ? o : JSON.stringify(o)) + '\n');
-adb('shell', `am force-stop ${P}; rm -rf ${q(DOWN)}; true`); adb('shell', `pm clear ${P} > /dev/null; pm grant ${P} android.permission.POST_NOTIFICATIONS; true`);
+adb('shell', `am force-stop ${P}; rm -rf ${q(DOWN)}; true`); adb('shell', `run-as ${P} rm -rf files cache shared_prefs; pm grant ${P} android.permission.POST_NOTIFICATIONS; true`);
 adb('push', path.join(dir, 'data/settings.json'), '/data/local/tmp/drop-settings.json'); adb('shell', `run-as ${P} mkdir -p files/data && run-as ${P} sh -c 'cat > files/data/settings.json' < /data/local/tmp/drop-settings.json`);
 adb('logcat', '-c'); adb('shell', `am start -W -n ${P}/com.vaultsemplice.drop.MainActivity --es server ${host(process.env.VAULT_DROP_SERVER)} --es origin ${process.env.VAULT_DROP_ORIGIN}`);
 const port = +adb('forward', 'tcp:0', 'localabstract:vault-drop-test').toString().trim(); let s;
