@@ -79,7 +79,8 @@ secret and that nobody changed the keys.
 | `stop {id, owner, why}` | stopped |
 
 At most 48 MB travel without an answer. When the line drops, the two sides keep the transfer, connect again with new keys, and the
-receiver sends `yes` with the point it has reached. The sender reads the earlier part again, so that the SHA-256 covers the whole file.
+receiver sends `yes` with the point it has reached. Both sides first repeat their `hold`; who no longer has that transfer answers `all`
+or `stop`, so that nobody waits for something that has ended. The sender reads the earlier part again, so that the SHA-256 covers the whole file.
 
 `mode` is `direct`, `password` or `pq`. In the last two the item is one `.vault` in Simple Vault format 4; several files are first
 joined in a ZIP. With `pq` the key is the temporary one of the other side (`keyId`) and the vault opens by itself, or, if `own` is

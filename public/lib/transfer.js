@@ -97,7 +97,7 @@ export class Transfers {
     this.on.offer(t);
   }
   /** After the line has come back: I have this much, go on from here. */
-  again(peer, t) { t.work = t.work.then(() => { if (!ended(t)) { this.change(t, t.hold ? 'paused' : 'going'); t.log = []; peer.say({ t: 'yes', id: t.id, i: t.i, at: t.n, sum: t.sum }); } }); }
+  again(peer, t) { t.work = t.work.then(() => { if (!ended(t)) { this.change(t, t.hold ? 'paused' : 'going'); t.log = []; peer.say({ t: 'yes', id: t.id, i: t.i, at: t.n, sum: t.sum }); } else if (t.state === 'done') peer.say({ t: 'all', id: t.id }); }); }
 
   /** Data and controls of a transfer are worked on one at a time, in the order of arrival. */
   then(t, peer, job) { t.work = t.work.then(async () => { if (!ended(t)) await job(); }).catch((e) => { t.why = e.name === 'QuotaExceededError' ? 'space' : e.message; t.sink?.stop(); peer.say({ t: 'stop', id: t.id, owner: false, why: t.why }); this.change(t, 'failed'); }); }
@@ -130,7 +130,7 @@ export class Transfers {
     }
     if (m.t === 'all') { const t = this.find(peer, m.id, 'out'); if (t && !ended(t)) { t.got = t.total; this.change(t, 'done'); } return; }
     if (m.t === 'stop') { const t = this.find(peer, m.id, m.owner ? 'in' : 'out'); if (t && !ended(t)) { t.sink?.stop(); t.why = String(m.why || '').slice(0, 20); t.byOther = true; this.change(t, t.why ? 'failed' : 'stopped'); } return; }
-    if (m.t === 'hold') { const t = this.find(peer, m.id, m.owner ? 'in' : 'out'); if (t && !ended(t)) { t.held = m.on === true; this.pause(t); } }
+    if (m.t === 'hold') { const t = this.find(peer, m.id, m.owner ? 'in' : 'out'); if (t && !ended(t)) { t.held = m.on === true; this.pause(t); } else if (Number.isInteger(m.id)) peer.say(t?.state === 'done' && m.owner ? { t: 'all', id: m.id } : { t: 'stop', id: m.id, owner: !m.owner }); /* it ended while the line was down: the other device does not know yet */ }
   }
 
   /** The vault was closed with the key of this visit: it opens by itself. */
@@ -142,5 +142,5 @@ export class Transfers {
 
   /* ---------- the line drops and comes back ---------- */
   lost(peer) { for (const t of this.list) if (t.peer === peer.id && ['going', 'paused'].includes(t.state)) { t.turn = null; t.open?.(); this.change(t, 'waiting'); } }
-  back(peer) { for (const t of [...this.list].reverse()) if (t.peer === peer.id) { t.who = peer.profile; if (t.dir === 'in' && t.state === 'waiting') this.again(peer, t); else if (t.dir === 'out' && t.state === 'asking') this.offer(peer, t); } }
+  back(peer) { for (const t of [...this.list].reverse()) if (t.peer === peer.id) { t.who = peer.profile; if (t.state === 'waiting') peer.say({ t: 'hold', id: t.id, owner: t.dir === 'out', on: !!t.mine }); /* a pause pressed while the line was dropping may be lost: say it again */ if (t.dir === 'in' && t.state === 'waiting') this.again(peer, t); else if (t.dir === 'out' && t.state === 'asking') this.offer(peer, t); } }
 }
